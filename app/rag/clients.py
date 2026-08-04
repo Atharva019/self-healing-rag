@@ -1,0 +1,240 @@
+import json
+import re
+import urllib.error
+import urllib.request
+from typing import Any
+
+
+class AnthropicClient:
+    def __init__(self, api_key: str | None, generator_model: str, critic_model: str):
+        self.generator_model, self.critic_model = generator_model, critic_model
+        self.client = None
+        if api_key:
+            from anthropic import Anthropic
+            self.client = Anthropic(api_key=api_key)
+
+    def _call(self, model: str, prompt: str, max_tokens: int = 800) -> tuple[str, int, int]:
+        if not self.client:
+            raise RuntimeError("ANTHROPIC_API_KEY is not configured")
+        response = self.client.messages.create(model=model, max_tokens=max_tokens,
+                                               system="Follow the requested output format exactly.",
+                                               messages=[{"role": "user", "content": prompt}])
+        usage = getattr(response, "usage", None)
+        return response.content[0].text, getattr(usage, "input_tokens", 0), getattr(usage, "output_tokens", 0)
+
+    def generate(self, query: str, chunks: list[dict]) -> tuple[str, dict]:
+        context = "\n\n".join(f"[{i}] {c['text']}" for i, c in enumerate(chunks))
+        prompt = f"""Answer the question using only the context. Cite supporting chunk numbers like [0]. If unsupported, say so rather than inventing facts.
+Question: {query}
+Context:
+{context}"""
+        text, inp, out = self._call(self.generator_model, prompt)
+        return text, {"input_tokens": inp, "output_tokens": out, "model": self.generator_model}
+
+    def critique(self, query: str, answer: str, chunks: list[dict]) -> tuple[dict, dict]:
+        context = "\n\n".join(f"[{i}] {c['text']}" for i, c in enumerate(chunks))
+        prompt = f"""Judge whether every material claim in the answer is supported by the context. Return JSON only: {{"verdict":"accept" or "retry", "reasoning":"brief reason"}}.
+Question: {query}
+Answer: {answer}
+Context:
+{context}"""
+        text, inp, out = self._call(self.critic_model, prompt, 300)
+        match = re.search(r"\{.*\}", text, re.S)
+        data = json.loads(match.group(0)) if match else {"verdict": "retry", "reasoning": text}
+        data["verdict"] = "accept" if data.get("verdict") == "accept" else "retry"
+        return data, {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
+
+    def reformulate(self, query: str, reasoning: str) -> tuple[str, dict]:
+        text, inp, out = self._call(self.critic_model, f"Rewrite this search query to address the retrieval gap. Return only the rewritten query. Query: {query}\nCritic reason: {reasoning}", 100)
+        return text.strip(), {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
+
+
+class OllamaClient:
+    """Local Ollama chat client using Ollama's native /api/chat endpoint."""
+
+    def __init__(self, base_url: str, generator_model: str, critic_model: str,
+                 think: bool = False, timeout: float = 180.0, context_max_chars: int = 12000):
+        self.base_url = base_url.rstrip("/")
+        self.generator_model, self.critic_model = generator_model, critic_model
+        self.think, self.timeout, self.context_max_chars = think, timeout, context_max_chars
+
+    def _context(self, chunks: list[dict]) -> str:
+        parts, total = [], 0
+        for i, chunk in enumerate(chunks):
+            prefix = f"[{i}] "
+            remaining = self.context_max_chars - total - len(prefix)
+            if remaining <= 0:
+                break
+            text = chunk["text"][:remaining]
+            parts.append(f"{prefix}{text}")
+            total += len(prefix) + len(text) + 2
+        return "\n\n".join(parts)
+
+    def _call(self, model: str, prompt: str, max_tokens: int = 800) -> tuple[str, int, int]:
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": "Follow the requested output format exactly."},
+                {"role": "user", "content": prompt},
+            ],
+            "stream": False,
+            "think": self.think,
+            "keep_alive": "10m",
+            "options": {"temperature": 0.1, "num_predict": max_tokens},
+        }
+        request = urllib.request.Request(
+            f"{self.base_url}/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except urllib.error.URLError as exc:
+            raise RuntimeError(f"Ollama request failed: {exc.reason}") from exc
+        except Exception as exc:
+            raise RuntimeError(f"Ollama request failed: {exc}") from exc
+        message = data.get("message", {})
+        text = message.get("content", "") or data.get("response", "")
+        if not text.strip():
+            raise RuntimeError(f"Ollama returned an empty response for model {model}")
+        return text, int(data.get("prompt_eval_count", 0)), int(data.get("eval_count", 0))
+
+    def generate(self, query: str, chunks: list[dict]) -> tuple[str, dict]:
+        context = self._context(chunks)
+        text, inp, out = self._call(self.generator_model, f"""Answer the question using only the context. Cite supporting chunk numbers like [0]. If unsupported, say so rather than inventing facts.
+Question: {query}
+Context:
+{context}""", 1200)
+        return text, {"input_tokens": inp, "output_tokens": out, "model": self.generator_model}
+
+    def critique(self, query: str, answer: str, chunks: list[dict]) -> tuple[dict, dict]:
+        context = self._context(chunks)
+        text, inp, out = self._call(self.critic_model, f"""Judge whether every material claim in the answer is supported by the context. Return JSON only: {{"verdict":"accept" or "retry", "reasoning":"brief reason"}}.
+Question: {query}
+Answer: {answer}
+Context:
+{context}""", 384)
+        match = re.search(r"\{.*\}", text, re.S)
+        try:
+            data = json.loads(match.group(0)) if match else {"verdict": "retry", "reasoning": text}
+        except json.JSONDecodeError:
+            data = {"verdict": "retry", "reasoning": text}
+        data["verdict"] = "accept" if data.get("verdict") == "accept" else "retry"
+        return data, {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
+
+    def reformulate(self, query: str, reasoning: str) -> tuple[str, dict]:
+        text, inp, out = self._call(self.critic_model, f"Rewrite this search query to address the retrieval gap. Return only the rewritten query. Query: {query}\nCritic reason: {reasoning}", 256)
+        return text.strip(), {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
+
+
+class GroqClient:
+    """Groq client using Groq's OpenAI-compatible chat-completions API."""
+
+    def __init__(self, api_key: str | None, base_url: str, generator_model: str, critic_model: str):
+        self.generator_model, self.critic_model = generator_model, critic_model
+        self.client: Any = None
+        if api_key:
+            try:
+                from openai import OpenAI
+                self.client = OpenAI(api_key=api_key, base_url=base_url, timeout=60.0, max_retries=0)
+            except ImportError as exc:
+                raise RuntimeError("Install the openai package to use Groq") from exc
+
+    def _call(self, model: str, prompt: str, max_tokens: int = 800) -> tuple[str, int, int]:
+        if not self.client:
+            raise RuntimeError("GROQ_API_KEY is not configured")
+        try:
+            response = self.client.chat.completions.create(
+                model=model,
+                messages=[
+                    {"role": "system", "content": "Follow the requested output format exactly."},
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=max_tokens,
+                temperature=1,
+                stream=True,
+            )
+            content_parts, reasoning_parts = [], []
+            input_tokens = output_tokens = 0
+            for chunk in response:
+                if not getattr(chunk, "choices", None):
+                    usage = getattr(chunk, "usage", None)
+                    if usage:
+                        input_tokens = getattr(usage, "prompt_tokens", 0)
+                        output_tokens = getattr(usage, "completion_tokens", 0)
+                    continue
+                delta = chunk.choices[0].delta
+                content = getattr(delta, "content", None)
+                reasoning = getattr(delta, "reasoning_content", None)
+                if content:
+                    content_parts.append(content)
+                if reasoning:
+                    reasoning_parts.append(reasoning)
+            text = "".join(content_parts) or "".join(reasoning_parts)
+            if not text.strip():
+                raise RuntimeError("Groq returned an empty response")
+            return text, input_tokens, output_tokens
+        except RuntimeError:
+            raise
+        except Exception as exc:
+            if getattr(exc, "status_code", None) == 429:
+                retry_after = getattr(getattr(exc, "response", None), "headers", {}).get("retry-after")
+                wait = f" Wait about {retry_after} seconds." if retry_after else " Wait briefly and try again."
+                raise RuntimeError(f"Groq rate limit reached.{wait} Reduce query frequency or use a higher Groq tier.") from exc
+            raise RuntimeError(f"Groq request failed: {exc}") from exc
+
+    def generate(self, query: str, chunks: list[dict]) -> tuple[str, dict]:
+        context = "\n\n".join(f"[{i}] {c['text']}" for i, c in enumerate(chunks))
+        text, inp, out = self._call(self.generator_model, f"""Answer the question using only the context. Cite supporting chunk numbers like [0]. If unsupported, say so rather than inventing facts.
+Question: {query}
+Context:
+{context}""", 1200)
+        return text, {"input_tokens": inp, "output_tokens": out, "model": self.generator_model}
+
+    def critique(self, query: str, answer: str, chunks: list[dict]) -> tuple[dict, dict]:
+        context = "\n\n".join(f"[{i}] {c['text']}" for i, c in enumerate(chunks))
+        text, inp, out = self._call(self.critic_model, f"""Judge whether every material claim in the answer is supported by the context. Return JSON only: {{"verdict":"accept" or "retry", "reasoning":"brief reason"}}.
+Question: {query}
+Answer: {answer}
+        Context:
+{context}""", 384)
+        match = re.search(r"\{.*\}", text, re.S)
+        try:
+            data = json.loads(match.group(0)) if match else {"verdict": "retry", "reasoning": text}
+        except json.JSONDecodeError:
+            data = {"verdict": "retry", "reasoning": text}
+        data["verdict"] = "accept" if data.get("verdict") == "accept" else "retry"
+        return data, {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
+
+    def reformulate(self, query: str, reasoning: str) -> tuple[str, dict]:
+        text, inp, out = self._call(self.critic_model, f"Rewrite this search query to address the retrieval gap. Return only the rewritten query. Query: {query}\nCritic reason: {reasoning}", 256)
+        return text.strip(), {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
+
+
+class NLIValidator:
+    def __init__(self, model_name: str):
+        self.model_name, self._model = model_name, None
+
+    def score(self, answer: str, chunks: list[dict]) -> float:
+        claims = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if s.strip()]
+        if not claims or not chunks:
+            return 0.0
+        premises = [c["text"] for c in chunks]
+        try:
+            if self._model is None:
+                from sentence_transformers import CrossEncoder
+                self._model = CrossEncoder(self.model_name)
+            pairs = [(premise, claim) for claim in claims for premise in premises]
+            scores = self._model.predict(pairs)
+            import numpy as np
+            scores = np.asarray(scores)
+            values = scores[:, 2] if scores.ndim == 2 and scores.shape[1] >= 3 else (
+                scores[:, -1] if scores.ndim == 2 else scores
+            )
+            values = 1 / (1 + np.exp(-values))
+            return float(sum(max(values[i * len(premises):(i + 1) * len(premises)]) for i in range(len(claims))) / len(claims))
+        except Exception:
+            words = [set(re.findall(r"\w+", claim.lower())) for claim in claims]
+            return sum(max(len(w & set(re.findall(r"\w+", c["text"].lower()))) / max(len(w), 1) for c in chunks) for w in words) / len(words)

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-Healing RAG</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --ok:#3fb950; --bad:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(circle at top right,#17253d 0,#0d1117 42%); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+    main { width:min(980px,calc(100% - 32px)); margin:0 auto; padding:42px 0 60px; }
+    h1 { margin:0; font-size:clamp(28px,5vw,44px); letter-spacing:-1px; }
+    .subtitle { color:var(--muted); margin:8px 0 28px; }
+    .grid { display:grid; grid-template-columns:1fr 1.35fr; gap:18px; }
+    .card { background:color-mix(in srgb,var(--panel) 93%,transparent); border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 12px 32px #0003; }
+    h2 { font-size:17px; margin:0 0 14px; }
+    label { display:block; color:var(--muted); font-size:13px; margin:14px 0 6px; }
+    input[type=file], textarea, button { width:100%; border-radius:8px; border:1px solid var(--line); background:#0d1117; color:var(--text); padding:11px 12px; font:inherit; }
+    textarea { min-height:125px; resize:vertical; }
+    button { background:var(--accent); border-color:var(--accent); color:#08111d; cursor:pointer; font-weight:700; margin-top:14px; }
+    button:hover { filter:brightness(1.12); } button:disabled { opacity:.55; cursor:wait; }
+    .secondary { background:transparent; color:var(--text); border-color:var(--line); margin-top:8px; }
+    #status { min-height:24px; color:var(--muted); margin-top:12px; }
+    .success { color:var(--ok)!important; } .error { color:var(--bad)!important; }
+    .answer { white-space:pre-wrap; font-size:17px; min-height:80px; }
+    .meta { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+    .pill { border:1px solid var(--line); border-radius:999px; color:var(--muted); padding:4px 10px; font-size:12px; }
+    details { border-top:1px solid var(--line); padding:12px 0; } summary { cursor:pointer; color:var(--accent); }
+    pre { white-space:pre-wrap; overflow:auto; color:var(--muted); font-size:12px; }
+    .empty { color:var(--muted); }
+    @media (max-width:720px) { .grid { grid-template-columns:1fr; } main { padding-top:26px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Self-Healing RAG</h1>
+  <p class="subtitle">Upload knowledge, ask a question, and inspect how the local Ollama models ground its answer.</p>
+  <div class="grid">
+    <section class="card">
+      <h2>1. Add a document</h2>
+      <input id="file" type="file" accept=".pdf,.docx,.txt,.md">
+      <button id="upload">Upload document</button>
+      <h2 style="margin-top:28px">2. Ask a question</h2>
+      <label for="question">Question</label>
+      <textarea id="question" placeholder="What does the document say about...?"></textarea>
+      <label for="quality">Response mode</label>
+      <select id="quality" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#0d1117;color:var(--text);padding:11px 12px;font:inherit">
+        <option value="1">Fast — one answer and check</option>
+        <option value="2">Balanced — allow one retry</option>
+        <option value="3">Maximum quality — allow two retries</option>
+      </select>
+      <button id="ask">Run query</button>
+      <button class="secondary" id="refresh">Refresh document list</button>
+      <div id="status"></div>
+    </section>
+    <section class="card">
+      <h2>Result</h2>
+      <div id="result" class="empty">Your answer will appear here.</div>
+    </section>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const setStatus = (message, kind = '') => { $('status').textContent = message; $('status').className = kind; };
+  const request = async (url, options) => {
+    const response = await fetch(url, options);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.detail || `Request failed (${response.status})`);
+    return body;
+  };
+  $('upload').onclick = async () => {
+    const file = $('file').files[0];
+    if (!file) return setStatus('Choose a PDF, DOCX, TXT, or Markdown file first.', 'error');
+    $('upload').disabled = true; setStatus('Uploading and creating embeddings...');
+    try {
+      const form = new FormData(); form.append('file', file);
+      const data = await request('/ingest', { method:'POST', body:form });
+      setStatus(`Uploaded ${data.filename}: ${data.chunks} chunks.`, 'success');
+    } catch (error) { setStatus(error.message, 'error'); }
+    finally { $('upload').disabled = false; }
+  };
+  const showResult = data => {
+    const verdict = data.refusal ? 'Refused' : (data.critic_verdict || 'unknown');
+    const trace = (data.trace || []).map(item => `<details><summary>Attempt ${item.attempt}: ${item.critic_verdict} · score ${Number(item.grounding_score || 0).toFixed(2)}</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>`).join('');
+    $('result').innerHTML = `<div class="answer">${escapeHtml(data.answer || '')}</div><div class="meta"><span class="pill">${verdict}</span><span class="pill">Grounding: ${data.grounding_score == null ? '—' : Number(data.grounding_score).toFixed(2)}</span><span class="pill">Attempts: ${data.attempts || 0}</span></div>${data.critic_reasoning ? `<p><b>Critic:</b> ${escapeHtml(data.critic_reasoning)}</p>` : ''}${trace}`;
+  };
+  const progressText = event => ({
+    query_start: 'Starting query...', retrieve_start: `Attempt ${event.attempt}: retrieving context...`,
+    retrieve_complete: `Retrieved ${event.chunks} chunks.`, generate_start: `Attempt ${event.attempt}: generating answer locally...`,
+    generate_complete: `Attempt ${event.attempt}: answer generated.`, critique_start: `Attempt ${event.attempt}: checking grounding...`,
+    critique_complete: `Attempt ${event.attempt}: ${event.verdict} (score ${Number(event.grounding_score || 0).toFixed(2)}).`,
+    reformulate_start: `Attempt ${event.attempt}: refining the search...`, reformulate_complete: 'Retrying with the refined query...',
+    give_up: 'Returning a safe refusal...', query_complete: 'Query complete.'
+  }[event.event] || 'Working...');
+  const consumeStream = async response => {
+    if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || `Request failed (${response.status})`); }
+    const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
+    while (true) {
+      const {value, done} = await reader.read(); if (done) break;
+      buffer += decoder.decode(value, {stream:true});
+      const messages = buffer.split('\n\n'); buffer = messages.pop();
+      for (const message of messages) {
+        const line = message.split('\n').find(x => x.startsWith('data: ')); if (!line) continue;
+        const event = JSON.parse(line.slice(6));
+        if (event.event === 'error') throw new Error(event.message);
+        if (event.event === 'result') { showResult(event.result); continue; }
+        setStatus(progressText(event));
+      }
+    }
+  };
+  $('ask').onclick = async () => {
+    const question = $('question').value.trim();
+    if (!question) return setStatus('Enter a question first.', 'error');
+    $('ask').disabled = true; setStatus('Starting local inference...');
+    $('result').innerHTML = '<div class="empty">Working...</div>';
+    try {
+      await consumeStream(await fetch('/query/stream', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question, max_attempts:Number($('quality').value)}) }));
+      setStatus('Query complete.', 'success');
+    } catch (error) { $('result').innerHTML = `<div class="error">${escapeHtml(error.message)}</div>`; setStatus('Query failed.', 'error'); }
+    finally { $('ask').disabled = false; }
+  };
+  $('refresh').onclick = async () => {
+    try { const data = await request('/documents'); setStatus(data.documents.length ? `${data.documents.length} document(s) available.` : 'No documents uploaded yet.', data.documents.length ? 'success' : ''); }
+    catch (error) { setStatus(error.message, 'error'); }
+  };
+  function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+</script>
+</body>
+</html>

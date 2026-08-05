@@ -35,3 +35,6 @@ class VectorStore:
         result = self.collection.query(query_embeddings=self.embedder.encode([query]), n_results=min(top_k, self.collection.count()))
         return [{"text": text, "metadata": metadata, "distance": distance}
                 for text, metadata, distance in zip(result["documents"][0], result["metadatas"][0], result["distances"][0])]
+
+    def delete_document(self, document_id: str) -> None:
+        self.collection.delete(where={"document_id": document_id})

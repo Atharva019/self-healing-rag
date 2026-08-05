@@ -87,6 +87,23 @@ def documents():
     return {"documents": services()["metadata"].list_documents()}
 
 
+@app.delete("/documents/{document_id}")
+def delete_document(document_id: str):
+    s = services()
+    record = s["metadata"].get_document(document_id)
+    if record is None:
+        raise HTTPException(404, "Document not found")
+    try:
+        # Remove vector chunks first so a storage failure does not leave the
+        # metadata claiming that a document was deleted.
+        s["vectors"].delete_document(document_id)
+        s["metadata"].delete_document(document_id)
+        return {"deleted": record}
+    except Exception as exc:
+        logging.getLogger(__name__).exception("document_delete_failed")
+        raise HTTPException(500, f"Document deletion failed: {exc}") from exc
+
+
 @app.post("/ingest")
 async def ingest(file: UploadFile = File(...)):
     s = services()

@@ -63,7 +63,11 @@ class CriticRAG:
         started = time.perf_counter()
         llm, usage = self.client.critique(state["query"], state["generated_answer"], state.get("retrieved_chunks", []))
         score = float(self.nli.score(state["generated_answer"], state.get("retrieved_chunks", []))) if llm.get("verdict") == "accept" else 0.0
-        verdict = "accept" if llm.get("verdict") == "accept" and score >= 0.60 else "retry"
+        nli_reliable = getattr(self.nli, "reliable", True)
+        # If the optional NLI weights are unavailable, do not turn the
+        # lexical fallback into a false hard rejection. The LLM critic remains
+        # the primary grounding decision and the fallback score stays visible.
+        verdict = "accept" if llm.get("verdict") == "accept" and (score >= 0.60 or not nli_reliable) else "retry"
         self._emit("critique_complete", attempt=state["attempt_number"], verdict=verdict,
                    grounding_score=score, duration=time.perf_counter() - started)
         entry = {"attempt": state["attempt_number"], "query": state["query"],

@@ -25,6 +25,10 @@
     .answer { white-space:pre-wrap; font-size:17px; min-height:80px; }
     .meta { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
     .pill { border:1px solid var(--line); border-radius:999px; color:var(--muted); padding:4px 10px; font-size:12px; }
+    .documents { margin-top:14px; display:grid; gap:8px; }
+    .document { display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:8px; padding:9px 10px; }
+    .document-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .delete { width:auto; margin:0; padding:5px 9px; background:transparent; border-color:var(--bad); color:var(--bad); font-size:12px; }
     details { border-top:1px solid var(--line); padding:12px 0; } summary { cursor:pointer; color:var(--accent); }
     pre { white-space:pre-wrap; overflow:auto; color:var(--muted); font-size:12px; }
     .empty { color:var(--muted); }
@@ -52,6 +56,7 @@
       <button id="ask">Run query</button>
       <button class="secondary" id="refresh">Refresh document list</button>
       <div id="status"></div>
+      <div id="documents" class="documents"><div class="empty">No documents loaded.</div></div>
     </section>
     <section class="card">
       <h2>Result</h2>
@@ -76,6 +81,7 @@
       const form = new FormData(); form.append('file', file);
       const data = await request('/ingest', { method:'POST', body:form });
       setStatus(`Uploaded ${data.filename}: ${data.chunks} chunks.`, 'success');
+      await loadDocuments();
     } catch (error) { setStatus(error.message, 'error'); }
     finally { $('upload').disabled = false; }
   };
@@ -120,9 +126,22 @@
     finally { $('ask').disabled = false; }
   };
   $('refresh').onclick = async () => {
-    try { const data = await request('/documents'); setStatus(data.documents.length ? `${data.documents.length} document(s) available.` : 'No documents uploaded yet.', data.documents.length ? 'success' : ''); }
+    try { await loadDocuments(); }
     catch (error) { setStatus(error.message, 'error'); }
   };
+  const loadDocuments = async () => {
+    const data = await request('/documents');
+    $('documents').innerHTML = data.documents.length ? data.documents.map(document => `<div class="document"><span class="document-name" title="${escapeHtml(document.filename)}">${escapeHtml(document.filename)} <span class="pill">${document.chunk_count} chunks</span></span><button class="delete" data-document-id="${escapeHtml(document.document_id)}">Remove</button></div>`).join('') : '<div class="empty">No documents loaded.</div>';
+    document.querySelectorAll('[data-document-id]').forEach(button => button.onclick = () => removeDocument(button.dataset.documentId, button));
+    setStatus(data.documents.length ? `${data.documents.length} document(s) available.` : 'No documents uploaded yet.', data.documents.length ? 'success' : '');
+  };
+  const removeDocument = async (documentId, button) => {
+    if (!confirm('Remove this document and all of its indexed chunks?')) return;
+    button.disabled = true;
+    try { await request(`/documents/${encodeURIComponent(documentId)}`, {method:'DELETE'}); setStatus('Document removed.', 'success'); await loadDocuments(); }
+    catch (error) { button.disabled = false; setStatus(error.message, 'error'); }
+  };
+  loadDocuments().catch(() => {});
   function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
 </script>
 </body>

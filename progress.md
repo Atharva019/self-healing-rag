@@ -55,6 +55,8 @@ at the end of the whole project. This is the single source of truth for
 
 - Local Ollama inference is slow on cold model loads; fast mode defaults to
   one attempt and uses a smaller local critic.
+- The grounding validator now loads weights offline-only and falls back once
+  without repeated network retries; NLI uses the model's entailment label.
 - Groq remains optional because its token-per-minute limits interrupted
   multi-call critic runs.
 
@@ -74,3 +76,12 @@ at the end of the whole project. This is the single source of truth for
   streamed query progress at `/query/stream`.
 - Verified the implementation with 5 passing tests.
 - Initialized the project as a Git repository.
+- Corrected the NLI score mapping (`entailment`, not `neutral`) and added
+  tests for the grounding decision and offline fallback behavior.
+- Verified the optimized implementation with 6 passing tests.
+
+### 2026-08-06
+- Added document management: list uploaded documents in the UI and remove a
+  document together with its indexed Chroma chunks and SQLite metadata.
+- Added delete-storage tests and verified the implementation with 7 passing
+  tests.

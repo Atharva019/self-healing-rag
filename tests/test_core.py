@@ -1,6 +1,8 @@
 from app.ingestion.chunking import recursive_chunks
 from app.ingestion.loaders import load_document, validate_filename
 from app.rag.workflow import CriticRAG
+from app.rag.clients import NLIValidator
+from app.storage.metadata import MetadataStore
 
 
 def test_loaders_and_validation():
@@ -72,3 +74,26 @@ def test_progress_events_and_nli_are_gated_on_critic_verdict():
     assert nli.calls == 0
     assert events[0]["event"] == "query_start"
     assert events[-1]["event"] == "query_complete"
+
+
+def test_nli_uses_entailment_label_not_neutral():
+    validator = NLIValidator("unused")
+
+    class Model:
+        def predict(self, pairs):
+            return [[1.0, 8.0, 0.5] for _ in pairs]  # contradiction, entailment, neutral
+
+    validator._model = Model()
+    validator._load_attempted = True
+    validator.reliable = True
+    score = validator.score("Aurora is the project name.", Retriever().search("x", 1))
+    assert score > 0.9
+
+
+def test_document_metadata_can_be_removed(tmp_path):
+    store = MetadataStore(tmp_path / "metadata.sqlite3")
+    record = store.add_document("notes.txt", 2)
+    assert store.get_document(record["document_id"])["filename"] == "notes.txt"
+    assert store.delete_document(record["document_id"]) is True
+    assert store.get_document(record["document_id"]) is None
+    assert store.delete_document(record["document_id"]) is False

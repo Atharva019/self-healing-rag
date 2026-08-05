@@ -24,3 +24,14 @@ class MetadataStore:
         with sqlite3.connect(self.path) as db:
             rows = db.execute("SELECT id, filename, ingested_at, chunk_count FROM documents ORDER BY ingested_at DESC").fetchall()
         return [dict(document_id=r[0], filename=r[1], ingested_at=r[2], chunk_count=r[3]) for r in rows]
+
+    def get_document(self, document_id: str) -> dict | None:
+        with sqlite3.connect(self.path) as db:
+            row = db.execute("SELECT id, filename, ingested_at, chunk_count FROM documents WHERE id = ?",
+                             (document_id,)).fetchone()
+        return dict(document_id=row[0], filename=row[1], ingested_at=row[2], chunk_count=row[3]) if row else None
+
+    def delete_document(self, document_id: str) -> bool:
+        with sqlite3.connect(self.path) as db:
+            cursor = db.execute("DELETE FROM documents WHERE id = ?", (document_id,))
+        return cursor.rowcount > 0

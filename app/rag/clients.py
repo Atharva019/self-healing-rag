@@ -70,7 +70,7 @@ class OllamaClient:
             total += len(prefix) + len(text) + 2
         return "\n\n".join(parts)
 
-    def _call(self, model: str, prompt: str, max_tokens: int = 800) -> tuple[str, int, int]:
+    def _call(self, model: str, prompt: str, max_tokens: int = 800, json_mode: bool = False) -> tuple[str, int, int]:
         payload = {
             "model": model,
             "messages": [
@@ -82,6 +82,8 @@ class OllamaClient:
             "keep_alive": "10m",
             "options": {"temperature": 0.1, "num_predict": max_tokens},
         }
+        if json_mode:
+            payload["format"] = "json"
         request = urllib.request.Request(
             f"{self.base_url}/api/chat",
             data=json.dumps(payload).encode("utf-8"),
@@ -115,7 +117,7 @@ Context:
 Question: {query}
 Answer: {answer}
 Context:
-{context}""", 384)
+{context}""", 384, json_mode=True)
         match = re.search(r"\{.*\}", text, re.S)
         try:
             data = json.loads(match.group(0)) if match else {"verdict": "retry", "reasoning": text}
@@ -216,6 +218,14 @@ Answer: {answer}
 class NLIValidator:
     def __init__(self, model_name: str):
         self.model_name, self._model = model_name, None
+        self._load_attempted = False
+        self.reliable = False
+
+    @staticmethod
+    def _lexical_score(answer: str, chunks: list[dict]) -> float:
+        claims = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if s.strip()]
+        words = [set(re.findall(r"\w+", claim.lower())) for claim in claims]
+        return sum(max(len(w & set(re.findall(r"\w+", c["text"].lower()))) / max(len(w), 1) for c in chunks) for w in words) / len(words)
 
     def score(self, answer: str, chunks: list[dict]) -> float:
         claims = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if s.strip()]
@@ -223,18 +233,30 @@ class NLIValidator:
             return 0.0
         premises = [c["text"] for c in chunks]
         try:
-            if self._model is None:
+            if self._model is None and not self._load_attempted:
+                self._load_attempted = True
                 from sentence_transformers import CrossEncoder
-                self._model = CrossEncoder(self.model_name)
-            pairs = [(premise, claim) for claim in claims for premise in premises]
-            scores = self._model.predict(pairs)
-            import numpy as np
-            scores = np.asarray(scores)
-            values = scores[:, 2] if scores.ndim == 2 and scores.shape[1] >= 3 else (
-                scores[:, -1] if scores.ndim == 2 else scores
-            )
-            values = 1 / (1 + np.exp(-values))
-            return float(sum(max(values[i * len(premises):(i + 1) * len(premises)]) for i in range(len(claims))) / len(claims))
+                # Never block a query on an online model download. If the
+                # weights are cached, this remains fully local; otherwise the
+                # lexical fallback below is used immediately.
+                self._model = CrossEncoder(self.model_name, automodel_args={"local_files_only": True})
+                self.reliable = True
+            if self._model is not None:
+                pairs = [(premise, claim) for claim in claims for premise in premises]
+                scores = self._model.predict(pairs)
+                import numpy as np
+                scores = np.asarray(scores)
+                if scores.ndim == 2 and scores.shape[1] >= 3:
+                    # This model's documented order is contradiction,
+                    # entailment, neutral; use entailment (index 1), not
+                    # neutral (index 2).
+                    shifted = scores - scores.max(axis=1, keepdims=True)
+                    probabilities = np.exp(shifted) / np.exp(shifted).sum(axis=1, keepdims=True)
+                    values = probabilities[:, 1]
+                else:
+                    values = 1 / (1 + np.exp(-scores.reshape(-1)))
+                return float(sum(max(values[i * len(premises):(i + 1) * len(premises)]) for i in range(len(claims))) / len(claims))
+            return self._lexical_score(answer, chunks)
         except Exception:
-            words = [set(re.findall(r"\w+", claim.lower())) for claim in claims]
-            return sum(max(len(w & set(re.findall(r"\w+", c["text"].lower()))) / max(len(w), 1) for c in chunks) for w in words) / len(words)
+            self.reliable = False
+            return self._lexical_score(answer, chunks)

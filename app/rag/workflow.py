@@ -4,7 +4,7 @@ import re
 import time
 from typing import Any, Callable, TypedDict
 
-from .bounds import comparison, conflicts
+from .bounds import comparison, conflicts, rule_excerpt
 from .clients import evidence_text
 
 logger = logging.getLogger("self_healing_rag")
@@ -110,7 +110,7 @@ class CriticRAG:
         started = time.perf_counter()
         question = state["original_query"]
         if state.get("issue"):
-            question += f"\nCorrect the previous {state['issue']}. Recheck citations and evidence."
+            question += f"\nPrevious draft feedback ({state['issue']}): {state['critic_reasoning']}. Recheck the evidence and answer the original question."
         def draft(text):
             self._emit("draft_token", attempt=state["attempt_number"], text=text)
 
@@ -118,11 +118,11 @@ class CriticRAG:
         # Reduce distraction and prompt latency, expanding to the full shortlist on retries.
         evidence = state["retrieved_chunks"]
         if evidence and "relevance" in evidence[0] and state["attempt_number"] < 3:
-            evidence = evidence[:state["attempt_number"]]
+            evidence = evidence[:state["attempt_number"] + 1]
         excerpt = None
         if state["attempt_number"] == 2 and evidence:
             clause = evidence[0].get("matched_clause")
-            excerpt = (clause.rstrip(";") + " [0]" if clause else
+            excerpt = (rule_excerpt(state["original_query"], evidence[0]) if clause else
                        self._excerpt(state["original_query"], evidence))
         if excerpt:
             answer, usage = excerpt, {}
@@ -156,7 +156,7 @@ class CriticRAG:
         elif not ids or max(ids) >= len(chunks):
             issue, reason = "wrong_citation", "Cite the supporting document with a valid [number]."
         elif conflict:
-            issue, reason = "unsupported_claim", "The percentage is outside the applicable range clause."
+            issue, reason = "unsupported_claim", "The decision or numeric claim conflicts with the calculated rule."
         elif llm.get("verdict") == "accept":
             score = float(self.nli.score(answer, [chunks[i] for i in sorted(ids)]))
             if score >= 0.60 or not getattr(self.nli, "reliable", True):

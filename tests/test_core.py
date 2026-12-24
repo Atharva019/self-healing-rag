@@ -120,6 +120,21 @@ def test_nli_uses_entailment_label_not_neutral():
     assert score > 0.9
 
 
+def test_nli_considers_adjacent_sentences_and_ignores_bare_yes():
+    validator = NLIValidator("unused")
+
+    class Model:
+        def predict(self, pairs):
+            assert all(claim != "Yes." for _, claim in pairs)
+            return [[0.0, 9.0, 0.0] if "Owners qualify. Exports take 3 days." in premise
+                    else [9.0, 0.0, 0.0] for premise, _ in pairs]
+
+    validator._model = Model()
+    validator._load_attempted = True
+    assert validator.score("Yes. Owners can export within 3 days.", [
+        {"text": "Owners qualify. Exports take 3 days."}]) > .99
+
+
 def test_document_metadata_can_be_removed(tmp_path):
     store = MetadataStore(tmp_path / "metadata.sqlite3")
     record = store.add_document("notes.txt", 2, "alice")
@@ -205,3 +220,16 @@ def test_wrong_band_rejected_even_when_both_models_accept():
 
     state = CriticRAG(Bands(), WrongBand(), NLI(), max_attempts=1).run("Exactly 80%?")
     assert state["refusal"] and state["issue"] == "unsupported_claim"
+
+
+def test_numeric_retry_explains_eligibility_and_catches_wrong_arithmetic():
+    from app.rag.bounds import comparison, conflicts, rule_excerpt
+
+    question = "I used 7 runs in 3 days. Do I qualify?"
+    source = {"text": "Purchases qualify within 5 days if fewer than 7 runs are used."}
+    _, clause, checks = comparison(question, [source])
+    source.update(matched_clause=clause, comparisons=checks)
+    assert rule_excerpt(question, source).startswith("No,")
+    assert conflicts(question, "Yes, you qualify. [0]", [source])
+    assert conflicts(question, "3 <= 5 is False. [0]", [source])
+    assert not conflicts(question, rule_excerpt(question, source), [source])

@@ -69,3 +69,7 @@ def test_modes_share_draft_but_distinguish_llm_and_nli(monkeypatch):
     rows = list(run.answers([case], Search(), "unused", Reject()))
     assert [r["calls"] for r in rows] == [1, 2, 2, 8]
     assert [r["refused"] for r in rows] == [0, 0, 0, 1]
+
+
+def test_correct_decision_with_false_calculation_fails():
+    assert not matches({'id': '24'}, "10 <= 14 is False. Yes, the customer qualifies.")

@@ -1,5 +1,7 @@
 """Transparent checks for key facts. Keep these out of generation and retrieval."""
 import re
+from decimal import Decimal
+from operator import lt, le, gt, ge
 
 # One line per question. All semicolon-separated patterns must match.
 FACTS = r"""
@@ -79,6 +81,13 @@ never|not|cannot|can't|don't|unable|privacy;!@
 def matches(case, answer):
     text = re.sub(r'\[\d+\]|\*', '', answer.lower()).strip()
     text = re.sub(r'not (the )?\d+% band', '', text)
+    # A correct decision accompanied by a false calculation is still incorrect.
+    for left, op, right, claimed in re.findall(
+            r'(\d+(?:\.\d+)?)\s*(<=|>=|<|>|≤|≥)\s*(\d+(?:\.\d+)?)\s+is\s+(true|false)', text):
+        op = op.replace('≤', '<=').replace('≥', '>=')
+        evaluate = {'<': lt, '<=': le, '>': gt, '>=': ge}[op]
+        if evaluate(Decimal(left), Decimal(right)) != (claimed == 'true'):
+            return False
     return all(bool(re.search(rule.lstrip('!'), text)) != rule.startswith('!')
                for rule in FACTS[int(case['id']) - 1].split(';'))
 

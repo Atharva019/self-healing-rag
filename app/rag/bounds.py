@@ -57,12 +57,51 @@ def comparison(question, chunks):
 
 
 def conflicts(question, answer, chunks):
-    """A percentage from a neighboring tier can look entailed by the same paragraph."""
+    """Detect incompatible percentages, arithmetic, or eligibility decisions."""
+    for left, operator, right, result in re.findall(
+            r"(\d+(?:\.\d+)?)\s*(<=|>=|<|>|≤|≥)\s*(\d+(?:\.\d+)?)\s+is\s+(true|false)", answer, re.I):
+        operator = operator.replace("≤", "<=").replace("≥", ">=")
+        a, b = Decimal(left), Decimal(right)
+        actual = {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[operator]
+        if actual != (result.lower() == "true"):
+            return True
     if not chunks or not chunks[0].get("matched_clause"):
         return False
 
     def percentages(text):
         return {value for unit, value, _ in _values(text) if unit == "%"}
 
-    allowed = percentages(chunks[0]["matched_clause"])
-    return bool(allowed and percentages(answer) - allowed - percentages(question))
+    rule = chunks[0]["matched_clause"]
+    allowed = percentages(rule)
+    if allowed and percentages(answer) - allowed - percentages(question):
+        return True
+    # A boundary value may appear in the rule but cannot serve as the credit.
+    credit_rate = r"(\d+(?:\.\d+)?)\s*%\s+(?:service\s+)?credit\b"
+    rate = re.findall(credit_rate, rule, re.I)
+    claimed = re.findall(credit_rate, answer, re.I)
+    if rate and claimed and set(map(Decimal, claimed)) != set(map(Decimal, rate)):
+        return True
+    expected = eligibility(question, chunks[0])
+    decision = re.match(r"\s*(?:\[\d+\]\s*)?(yes|no)\b", answer, re.I)
+    return expected is not None and decision is not None and expected != (decision.group(1).lower() == "yes")
+
+
+def eligibility(question, chunk):
+    """Determine whether the stated quantities satisfy an explicitly matched eligibility rule."""
+    clause = chunk.get("matched_clause", "")
+    checks = chunk.get("comparisons", "")
+    if not (re.search(r"\b(?:qualif\w*|eligib\w*)\b", question, re.I)
+            and re.search(r"\b(?:qualif\w*|eligib\w*)\b", clause, re.I)
+            and "run:" in checks and "₹:" not in checks and "%:" not in checks):
+        return None
+    return " is False" not in checks
+
+
+def rule_excerpt(question, chunk):
+    rule = chunk["matched_clause"].rstrip(";")
+    decision = eligibility(question, chunk)
+    if decision is True:
+        return f"Yes, the given quantities satisfy the numerical limits, provided this rule applies. {rule} [0]"
+    if decision is False:
+        return f"No, the given quantities fail at least one numerical limit under this rule. {rule} [0]"
+    return f"{rule} [0]"

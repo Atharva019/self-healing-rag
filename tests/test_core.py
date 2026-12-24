@@ -127,3 +127,9 @@ def test_document_metadata_can_be_removed(tmp_path):
     assert store.delete_document(record["document_id"]) is True
     assert store.get_document(record["document_id"]) is None
     assert store.delete_document(record["document_id"]) is False
+
+
+def test_final_attempt_can_succeed():
+    state = CriticRAG(Retriever(), Client(), NLI(), max_attempts=1).run("Project?")
+    assert state["critic_verdict"] == "accept"
+    assert not state["refusal"]

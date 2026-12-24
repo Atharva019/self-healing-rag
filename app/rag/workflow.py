@@ -105,9 +105,11 @@ class CriticRAG:
         return {"generated_answer": "I don't have enough information in the uploaded documents to answer that reliably.", "refusal": True}
 
     def route(self, state: RAGState) -> str:
+        if state.get("critic_verdict") == "accept":
+            return "done"
         if state["attempt_number"] >= state["max_attempts"]:
             return "give_up"
-        return "done" if state.get("critic_verdict") == "accept" else "reformulate"
+        return "reformulate"
 
     def run(self, query: str, max_attempts: int | None = None, fast: bool = False) -> RAGState:
         state: RAGState = {"original_query": query, "query": query, "attempt_number": 1,

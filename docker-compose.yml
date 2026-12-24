@@ -1,0 +1,33 @@
+name: self-healing-rag
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.16.3
+    ports:
+      - "127.0.0.1:16334:6333"
+    volumes:
+      - vectors:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  app:
+    build: .
+    network_mode: host
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    environment:
+      API_KEYS: ${API_KEYS:?Set API_KEYS to a JSON object of username to private key}
+      QDRANT_URL: http://127.0.0.1:16334
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+      GENERATOR_MODEL: ${GENERATOR_MODEL:-llama3.2:3b}
+      CRITIC_MODEL: ${CRITIC_MODEL:-llama3.2:3b}
+    volumes:
+      - metadata:/srv/data
+      - models:/home/rag/.cache
+    command: ["sh", "-ec", "python -m evals.models && HF_HUB_OFFLINE=1 exec uvicorn app.main:app --host 127.0.0.1 --port 18000"]
+volumes:
+  vectors:
+  metadata:
+  models:

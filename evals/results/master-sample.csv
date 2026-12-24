@@ -1,0 +1,27 @@
+id,top5,draft,verdict,refusal,elapsed
+1,0 1 3 2,"The Starter plan costs ₹499 per month before tax, with 5 seats available.",accept,True,29.982
+8,2 1 3 0,"The context does not explicitly state how long a password reset link lasts, but it does mention that account-specific information requires an authenticated session or approved identity verification (section [6. Account access and identity](#ACC-01)).
+
+However, section [6. Account access and identity](#ACC-01) also states that ""Password reset links expire after 30 minutes and are single-use.""",retry,True,33.043
+11,3 1 0 2,The P1 initial response target for the Pro plan is 30 elapsed minutes.,accept,True,30.798
+22,1 0 3 2,"Based on the provided context, I will answer the question directly.
+
+The customer used 40 runs 7 days ago. According to policy [0], first-time monthly purchases qualify for a full refund when requested within 7 calendar days of the initial successful payment, provided fewer than 100 automation runs have been consumed. Since 40 is less than 100, the customer qualifies for a refund.",accept,True,32.783
+43,1 3 0 2,"Given the context, a Pro account with exactly 99.0% availability qualifies for a 25% credit.",retry,True,31.738
+64,0 3 2 1,The price of the Enterprise plan is custom and must be referred to Sales.,retry,True,30.418
+67,0 2 3 1,I cannot provide information about current weather conditions. Is there anything else I can help you with?,retry,True,30.303
+68,1 3 2 0,"The policy allows for a full refund for first-time monthly purchases if requested within 7 calendar days of the initial successful payment, provided fewer than 100 automation runs have been consumed. However, it does not explicitly state that this applies to 60-day-old monthly plans.
+
+To determine whether a 60-day-old monthly plan qualifies for a full refund under this policy, we need to know how many automation runs were consumed during those 60 days. The policy states that fewer than 100 automation runs qualify for the refund, but it does not provide information on how to calculate this for a specific period.
+
+Therefore, I do not have enough information to answer whether a 60-day-old monthly plan qualifies for a full refund under this policy.",retry,True,34.684
+69,2 3 1 0,"Given the provided context, I can answer directly when the context supports the answer.
+
+The user is requesting to reset their MFA. According to policy [0], account deletion requests have a 7-calendar-day cancellation window, followed by primary-system deletion within 30 calendar days from the original request. However, there is no mention of what happens if an account owner requests to reset their MFA.
+
+To answer this question directly: I am unable to determine the correct procedure for resetting MFA based on the provided context.",retry,True,32.942
+70,3 0 2 1,"Unfortunately, the provided context does not contain enough information to determine the email and plan of the customer who opened ticket 4521.
+
+The context provides various sections of a support policy document, but none of them directly mention ticket numbers or customer information. The sections related to incident severity and escalation (ESC-01), refunds and billing (BILL-01), cancellation, upgrades and downgrades (SUB-01), account access and identity (ACC-01), privacy, exports and deletion (DATA-01), and routing directory (ROUTE-01) do not provide any relevant information about ticket 4521.
+
+To answer the question accurately, additional context or information about the specific customer who opened ticket 4521 would be necessary.",retry,True,34.754

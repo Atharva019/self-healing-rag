@@ -8,6 +8,7 @@ from .bounds import comparison, conflicts
 from .clients import evidence_text
 
 logger = logging.getLogger("self_healing_rag")
+REFUSAL = "I don't have enough information in the uploaded documents to answer that reliably."
 
 
 def _merge_usage(previous: dict | None, current: dict | None) -> dict:
@@ -188,7 +189,7 @@ class CriticRAG:
 
     def give_up(self, state: RAGState) -> dict:
         self._emit("give_up", attempt=state["attempt_number"])
-        return {"generated_answer": "I don't have enough information in the uploaded documents to answer that reliably.", "refusal": True}
+        return {"generated_answer": REFUSAL, "refusal": True}
 
     def route(self, state: RAGState) -> str:
         if state.get("critic_verdict") == "accept":

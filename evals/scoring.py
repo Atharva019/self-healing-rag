@@ -3,10 +3,10 @@ import re
 
 # One line per question. All semicolon-separated patterns must match.
 FACTS = r"""
-\b499\b
+(?<![\d,])499\b
 \b20\b
 email;!chat|phone
-\b99\b
+(?<![\d,])99\b
 14;not|no |without|explicit
 20\s*%
 mon;fri;09?:?00|9:00|9 am;18:00|6 pm;ist;holiday
@@ -36,7 +36,7 @@ finance manager
 finance manager
 \b5\b;10 business;original
 no\b|not|never|cannot;confirm
-no\b|not|excluded|non.refund
+no\b|not|exclud|non.refund
 end;prepaid;refund;not|no |doesn
 immediate;prorat
 renewal;seat;remove|reduc

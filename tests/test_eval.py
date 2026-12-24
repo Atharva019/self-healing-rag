@@ -34,3 +34,38 @@ def test_continuation_windows_keep_labels_without_changing_embedded_text():
     chunks = list(windows("## Title (DOC-01)\nA B C D E F", 3, 0))
     assert chunks[-1].section_id == "DOC-01"
     assert chunks[-1].text == "D E F"
+
+
+def test_does_not_confuse_thousand_separator_or_unrelated_amounts():
+    assert not matches({'id': '1'}, '₹1,499 per month')
+    assert not matches({'id': '4'}, '₹199 per seat')
+
+
+def test_modes_share_draft_but_distinguish_llm_and_nli(monkeypatch):
+    from evals import run
+
+    class Search:
+        def search(self, query, top_k):
+            return [{"text": "Price ₹499.", "metadata": {"section_id": "PLAN-01"}}]
+
+    class Model:
+        def generate(self, query, chunks):
+            return "₹499 [0]", {}
+
+        def critique(self, query, answer, chunks):
+            return {"verdict": "accept"}, {}
+
+        def reformulate(self, query, reason):
+            return query, {}
+
+    class Reject:
+        reliable = True
+
+        def score(self, answer, chunks):
+            return .1
+
+    monkeypatch.setattr(run, "OllamaClient", lambda *args: Model())
+    case = {"id": "1", "question": "Price?", "sections": "PLAN-01", "defer": "0"}
+    rows = list(run.answers([case], Search(), "unused", Reject()))
+    assert [r["calls"] for r in rows] == [1, 2, 2, 8]
+    assert [r["refused"] for r in rows] == [0, 0, 0, 1]

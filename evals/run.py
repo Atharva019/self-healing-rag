@@ -12,7 +12,7 @@ from app.config import Settings
 from app.ingestion.chunking import TextChunk, recursive_chunks
 from app.ingestion.loaders import load_document
 from app.rag.clients import NLIValidator, OllamaClient
-from app.rag.workflow import CriticRAG
+from app.rag.workflow import REFUSAL, CriticRAG
 from app.storage.qdrant import QdrantStore
 from app.storage.vector import Embedder, Retriever, VectorStore, load_ranker
 from evals.report import report
@@ -80,8 +80,8 @@ def answers(cases, retriever, model, nli):
         # Each ablation is an exact prefix: before the first LLM acceptance, NLI never runs.
         first = trace[0]
         refused = first['answer'].strip().upper().startswith('INSUFFICIENT')
-        fallback = rag.give_up(state)['generated_answer']
         variants = [('no-critic', first, refused, times['generate_complete'], 1)]
+
         def calls(n):
             return 3 * n - 1 - sum(t['extractive'] for t in trace[:n])
 
@@ -92,7 +92,7 @@ def answers(cases, retriever, model, nli):
         variants.append(('full', trace[-1], state['refusal'], elapsed, calls(len(trace))))
         measured = {}
         for mode, attempt, refused, seconds, count in variants:
-            answer = fallback if refused else attempt['answer']
+            answer = REFUSAL if refused else attempt['answer']
             chunks = attempt['chunks']
             key = (attempt['attempt'], refused)
             if key not in measured:

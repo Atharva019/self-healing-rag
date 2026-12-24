@@ -9,9 +9,13 @@ def report(path):
         rows = list(csv.DictReader(stream))
     groups = defaultdict(list)
     for row in rows:
+        if 'deferred_correctly' in row:
+            case = int(row['id'])
+            row['deferral'] = row['deferred_correctly'] if 63 <= case <= 67 else ''
+            row['adversarial'] = row['deferred_correctly'] if 68 <= case <= 70 else ''
         groups[row['mode']].append(row)
-    metrics = [key for key in ('hit1', 'hit5', 'coverage', 'ms', 'index_kib', 'correct',
-                               'citation', 'faithfulness', 'deferred_correctly', 'refused',
+    metrics = [key for key in ('hit1', 'hit5', 'coverage', 'ms', 'correct',
+                               'citation', 'faithfulness', 'deferral', 'adversarial', 'refused',
                                'seconds', 'calls', 'first_token') if key in rows[0]]
     print('| mode | n |', ' | '.join(metrics), '|')
     print('|---' * (2 + len(metrics)) + '|')
@@ -21,7 +25,7 @@ def report(path):
             values = [float(r[key]) for r in group if r[key] != '']
             if not values:
                 cells.append('—')
-            elif key in {'ms', 'index_kib', 'seconds', 'calls', 'first_token'}:
+            elif key in {'ms', 'seconds', 'calls', 'first_token'}:
                 cells.append(f'{mean(values):.2f}')
             else:
                 cells.append(f'{mean(values):.1%}')

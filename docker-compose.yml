@@ -20,6 +20,7 @@ services:
     environment:
       API_KEYS: ${API_KEYS:?Set API_KEYS to a JSON object of username to private key}
       QDRANT_URL: http://127.0.0.1:16334
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
       GENERATOR_MODEL: ${GENERATOR_MODEL:-llama3.2:3b}
       CRITIC_MODEL: ${CRITIC_MODEL:-llama3.2:3b}

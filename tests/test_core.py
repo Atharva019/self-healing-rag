@@ -2,6 +2,7 @@ from app.ingestion.chunking import recursive_chunks
 from app.ingestion.loaders import load_document, validate_filename
 from app.rag.workflow import CriticRAG
 from app.rag.clients import NLIValidator
+from app.rag.clients import _critique_prompt, _format_context, _generation_prompt
 from app.storage.metadata import MetadataStore
 
 
@@ -14,6 +15,22 @@ def test_chunk_overlap_and_validation():
     chunks = recursive_chunks(" ".join(f"w{i}" for i in range(12)), 5, 2)
     assert len(chunks) == 4
     assert chunks[0].text.split()[-2:] == chunks[1].text.split()[:2]
+
+
+def test_context_prompt_preserves_citations_and_treats_context_as_data():
+    chunks = [{"text": "Aurora is the project name.",
+               "metadata": {"filename": "notes.txt", "chunk_index": 4}, "distance": 0.2}]
+    context = _format_context(chunks)
+    prompt = _generation_prompt("Summarize the project.", context)
+    assert '<document source="notes.txt" chunk="4" citation="[0]">' in prompt
+    assert "You may summarize, compare, and combine facts" in prompt
+    assert "<context>" in prompt and "</context>" in prompt
+
+
+def test_critic_accepts_supported_synthesis_instruction():
+    prompt = _critique_prompt("What is the project?", "The project is Aurora [0].", "Aurora is the project name.")
+    assert "logically combine information" in prompt
+    assert '"verdict":"accept" or "retry"' in prompt
 
 
 class Retriever:
@@ -36,6 +53,19 @@ def test_accept_on_first_attempt():
     state = CriticRAG(Retriever(), Client(), NLI(), max_attempts=3).run("What is the project?")
     assert state["refusal"] is False
     assert state["attempt_number"] == 1
+    assert len(state["trace"]) == 1
+    assert state["retrieval_debug"]["count"] == 1
+    assert state["retrieval_debug"]["chunks"][0]["citation"] == "[0]"
+
+
+def test_fast_mode_skips_expensive_validation():
+    class FailingCritic(Client):
+        def critique(self, query, answer, chunks):
+            raise AssertionError("fast mode must not call the LLM critic")
+
+    state = CriticRAG(Retriever(), FailingCritic(), NLI(), max_attempts=3).run("What is the project?", fast=True)
+    assert state["critic_verdict"] == "skipped"
+    assert state["refusal"] is False
     assert len(state["trace"]) == 1
 
 

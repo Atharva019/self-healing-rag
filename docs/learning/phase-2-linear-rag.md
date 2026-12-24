@@ -1,7 +1,7 @@
 # Phase 2 — Linear RAG
 
 ## What was built
-The query path embeds a question, retrieves top-k Chroma chunks, and asks Claude to answer only from those chunks with [n] citations. The generation function is reused by the later graph.
+The query path embeds a question, retrieves top-k Chroma chunks, and asks the configured provider (Ollama, Groq, or Anthropic) to answer only from those chunks with [n] citations. The generation function is reused by the later retry loop.
 
 ## Why this design
 The generator is API-based while embeddings remain local, separating retrieval iteration from API spend. Building this boring path first isolates defects before retry logic.

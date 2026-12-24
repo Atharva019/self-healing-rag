@@ -27,6 +27,7 @@ class RAGState(TypedDict, total=False):
     trace: list[dict]
     refusal: bool
     token_usage: dict
+    retrieval_debug: dict
 
 
 class CriticRAG:
@@ -49,7 +50,15 @@ class CriticRAG:
         started = time.perf_counter()
         chunks = self.retriever.search(state["query"], self.top_k)
         self._emit("retrieve_complete", attempt=state["attempt_number"], chunks=len(chunks), duration=time.perf_counter() - started)
-        return {"retrieved_chunks": chunks}
+        debug_chunks = [{
+            "citation": f"[{i}]",
+            "filename": chunk.get("metadata", {}).get("filename"),
+            "chunk_index": chunk.get("metadata", {}).get("chunk_index", i),
+            "distance": chunk.get("distance"),
+            "characters": len(chunk.get("text", "")),
+            "preview": chunk.get("text", "")[:240],
+        } for i, chunk in enumerate(chunks)]
+        return {"retrieved_chunks": chunks, "retrieval_debug": {"count": len(chunks), "chunks": debug_chunks}}
 
     def generate(self, state: RAGState) -> dict:
         self._emit("generate_start", attempt=state["attempt_number"])
@@ -100,13 +109,29 @@ class CriticRAG:
             return "give_up"
         return "done" if state.get("critic_verdict") == "accept" else "reformulate"
 
-    def run(self, query: str, max_attempts: int | None = None) -> RAGState:
+    def run(self, query: str, max_attempts: int | None = None, fast: bool = False) -> RAGState:
         state: RAGState = {"original_query": query, "query": query, "attempt_number": 1,
                            "max_attempts": min(max(1, max_attempts or self.max_attempts), 3),
                            "trace": [], "refusal": False}
         self._emit("query_start", query=query, max_attempts=state["max_attempts"])
         while True:
-            state.update(self.retrieve(state)); state.update(self.generate(state)); state.update(self.critique(state))
+            state.update(self.retrieve(state)); state.update(self.generate(state))
+            if fast:
+                state["critic_verdict"] = "skipped"
+                state["critic_reasoning"] = "Fast mode returned after generation without LLM/NLI validation."
+                state["trace"] = state.get("trace", []) + [{
+                    "attempt": state["attempt_number"],
+                    "query": state["query"],
+                    "chunks": state.get("retrieved_chunks", []),
+                    "answer": state["generated_answer"],
+                    "critic_verdict": "skipped",
+                    "critic_reasoning": state["critic_reasoning"],
+                    "grounding_score": None,
+                    "token_usage": state.get("token_usage", {}),
+                }]
+                self._emit("query_complete", attempts=1, verdict="fast")
+                return state
+            state.update(self.critique(state))
             route = self.route(state)
             if route == "done":
                 self._emit("query_complete", attempts=len(state["trace"]), verdict=state.get("critic_verdict"))

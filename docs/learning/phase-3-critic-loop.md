@@ -1,7 +1,7 @@
 # Phase 3 — Critic Loop
 
 ## What was built
-CriticRAG implements retrieve, generate, critique, reformulate, and give-up nodes. Anthropic's qualitative accept/retry judgment is combined with local NLI entailment; both must pass. A hard three-attempt cap routes to refusal and overwrites the candidate answer.
+CriticRAG implements retrieve, generate, critique, reformulate, and give-up nodes. The configured provider's qualitative accept/retry judgment is combined with local NLI entailment when reliable; an unavailable NLI model falls back to lexical scoring without a hard rejection. A hard three-attempt cap routes to refusal and overwrites the candidate answer. The settings default is one attempt.
 
 ## Why this design
 An LLM grading another LLM has correlated blind spots, so NLI supplies a different signal. The cap is enforced in Python, not trusted to a prompt. build_langgraph_workflow exposes the same cycle as a LangGraph StateGraph.

@@ -23,7 +23,7 @@ at the end of the whole project. This is the single source of truth for
 ## Current Status
 
 **Phase**: Phase 5 partial — UI and local-performance polish complete
-**Last updated**: 2026-08-05
+**Last updated**: 2026-09-17
 
 ## Phase Checklist Overview
 
@@ -53,12 +53,27 @@ at the end of the whole project. This is the single source of truth for
 
 ## Known Issues / Risks (living list, add as discovered)
 
-- Local Ollama inference is slow on cold model loads; fast mode defaults to
-  one attempt and uses a smaller local critic.
+- Local Ollama inference can be slow on cold model loads. Fast mode now skips
+  the LLM critic and NLI validation, performing only retrieval and one
+  generation call. Balanced mode performs one grounding check; Maximum mode
+  allows retries and full validation.
+- If the application still returns the same answer after code changes, the
+  FastAPI process must be restarted. Retrieval diagnostics now show retrieved
+  count, source, chunk index, distance, character count, and a context
+  preview, allowing retrieval failures to be separated from model failures.
+- The generation, critic, and reformulation prompts now use explicit
+  `<context>` boundaries and instruct the model to summarize and synthesize
+  supported facts across chunks instead of requiring verbatim answers.
+- The default retrieval window is now 5 chunks (`TOP_K=5`).
+- `gemma4:12b` remains the installed/default generator. `qwen3:14b` is the
+  recommended optional Ollama upgrade for stronger context synthesis when
+  approximately 10 GB of model memory is available:
+  `ollama pull qwen3:14b`, then set `GENERATOR_MODEL=qwen3:14b`.
 - The grounding validator now loads weights offline-only and falls back once
   without repeated network retries; NLI uses the model's entailment label.
 - Groq remains optional because its token-per-minute limits interrupted
   multi-call critic runs.
+- The Groq API key previously present in `.env` should be revoked and rotated.
 
 ## Session Log
 
@@ -85,3 +100,21 @@ at the end of the whole project. This is the single source of truth for
   document together with its indexed Chroma chunks and SQLite metadata.
 - Added delete-storage tests and verified the implementation with 7 passing
   tests.
+
+### 2026-09-17
+- Investigated repeated responses such as “The provided context does not
+  contain a rating or evaluation of the resume [0].” The root issue was
+  general context/instruction handling, not a resume-specific feature: the
+  generator prompt was too strict and context was delivered as unstructured
+  plain text.
+- Added structured context formatting, explicit synthesis instructions,
+  citation requirements, improved critic acceptance of supported summaries,
+  and more focused query reformulation.
+- Added retrieval diagnostics to API responses and the UI.
+- Added explicit `response_mode` values (`fast`, `balanced`, `maximum`). Fast
+  mode now avoids the expensive critic/NLI calls.
+- Increased the default `TOP_K` from 3 to 5.
+- Added regression tests for context formatting, synthesis instructions, fast
+  mode, and retrieval diagnostics. Test suite currently passes with 10 tests.
+- No model download was forced. Keep `gemma4:12b` for compatibility, or test
+  `qwen3:14b` as the higher-quality local generator after installing it.

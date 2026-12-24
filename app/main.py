@@ -3,6 +3,7 @@ import json
 import queue
 import threading
 from pathlib import Path
+from typing import Literal
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -25,6 +26,7 @@ class QueryRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     top_k: int | None = Field(default=None, ge=1, le=20)
     max_attempts: int | None = Field(default=None, ge=1, le=3)
+    response_mode: Literal["fast", "balanced", "maximum"] = "balanced"
 
 
 @app.get("/", include_in_schema=False)
@@ -66,6 +68,7 @@ def response_from_state(state):
         "answer": state["generated_answer"],
         "refusal": state.get("refusal", False),
         "retrieved_chunks": state.get("retrieved_chunks", []),
+        "retrieval_debug": state.get("retrieval_debug", {"count": 0, "chunks": []}),
         "grounding_score": state.get("grounding_score"),
         "critic_reasoning": state.get("critic_reasoning"),
         "critic_verdict": state.get("critic_verdict"),
@@ -131,7 +134,7 @@ def query(request: QueryRequest):
     rag = CriticRAG(s["vectors"], s["client"], s["nli"], top_k=request.top_k or s["settings"].top_k,
                     max_attempts=request.max_attempts or s["settings"].max_attempts)
     try:
-        state = rag.run(request.question, request.max_attempts)
+        state = rag.run(request.question, request.max_attempts, fast=request.response_mode == "fast")
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from exc
     return response_from_state(state)
@@ -152,7 +155,7 @@ def query_stream(request: QueryRequest):
                         max_attempts=request.max_attempts or s["settings"].max_attempts,
                         progress_callback=publish)
         try:
-            state = rag.run(request.question, request.max_attempts)
+            state = rag.run(request.question, request.max_attempts, fast=request.response_mode == "fast")
             events.put({"event": "result", "result": response_from_state(state)})
         except Exception as exc:
             logging.getLogger(__name__).exception("stream_query_failed")

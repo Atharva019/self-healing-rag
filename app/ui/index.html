@@ -49,9 +49,9 @@
       <textarea id="question" placeholder="What does the document say about...?"></textarea>
       <label for="quality">Response mode</label>
       <select id="quality" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#0d1117;color:var(--text);padding:11px 12px;font:inherit">
-        <option value="1">Fast — one answer and check</option>
-        <option value="2">Balanced — allow one retry</option>
-        <option value="3">Maximum quality — allow two retries</option>
+        <option value="fast">Fast — one generation call</option>
+        <option value="balanced" selected>Balanced — answer and grounding check</option>
+        <option value="maximum">Maximum quality — answer, check, and retries</option>
       </select>
       <button id="ask">Run query</button>
       <button class="secondary" id="refresh">Refresh document list</button>
@@ -88,7 +88,9 @@
   const showResult = data => {
     const verdict = data.refusal ? 'Refused' : (data.critic_verdict || 'unknown');
     const trace = (data.trace || []).map(item => `<details><summary>Attempt ${item.attempt}: ${item.critic_verdict} · score ${Number(item.grounding_score || 0).toFixed(2)}</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>`).join('');
-    $('result').innerHTML = `<div class="answer">${escapeHtml(data.answer || '')}</div><div class="meta"><span class="pill">${verdict}</span><span class="pill">Grounding: ${data.grounding_score == null ? '—' : Number(data.grounding_score).toFixed(2)}</span><span class="pill">Attempts: ${data.attempts || 0}</span></div>${data.critic_reasoning ? `<p><b>Critic:</b> ${escapeHtml(data.critic_reasoning)}</p>` : ''}${trace}`;
+    const retrieval = data.retrieval_debug || {count: 0, chunks: []};
+    const sources = [...new Set(retrieval.chunks.map(chunk => chunk.filename).filter(Boolean))].join(', ') || 'none';
+    $('result').innerHTML = `<div class="answer">${escapeHtml(data.answer || '')}</div><div class="meta"><span class="pill">${verdict}</span><span class="pill">Grounding: ${data.grounding_score == null ? '—' : Number(data.grounding_score).toFixed(2)}</span><span class="pill">Attempts: ${data.attempts || 0}</span><span class="pill">Retrieved: ${retrieval.count}</span></div><p class="empty">Sources: ${escapeHtml(sources)}</p>${data.critic_reasoning ? `<p><b>Critic:</b> ${escapeHtml(data.critic_reasoning)}</p>` : ''}<details><summary>Retrieval diagnostics</summary><pre>${escapeHtml(JSON.stringify(retrieval, null, 2))}</pre></details>${trace}`;
   };
   const progressText = event => ({
     query_start: 'Starting query...', retrieve_start: `Attempt ${event.attempt}: retrieving context...`,
@@ -120,7 +122,9 @@
     $('ask').disabled = true; setStatus('Starting local inference...');
     $('result').innerHTML = '<div class="empty">Working...</div>';
     try {
-      await consumeStream(await fetch('/query/stream', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question, max_attempts:Number($('quality').value)}) }));
+      const mode = $('quality').value;
+      const maxAttempts = mode === 'maximum' ? 3 : mode === 'balanced' ? 2 : 1;
+      await consumeStream(await fetch('/query/stream', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question, response_mode:mode, max_attempts:maxAttempts}) }));
       setStatus('Query complete.', 'success');
     } catch (error) { $('result').innerHTML = `<div class="error">${escapeHtml(error.message)}</div>`; setStatus('Query failed.', 'error'); }
     finally { $('ask').disabled = false; }

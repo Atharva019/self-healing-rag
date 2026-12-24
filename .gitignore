@@ -7,3 +7,9 @@ __pycache__/
 data/
 *.sqlite3
 .DS_Store
+deploy.md
+design.md
+progress.md
+security.md
+architecture.md
+docs/

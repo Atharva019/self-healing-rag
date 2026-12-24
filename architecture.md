@@ -1,5 +1,10 @@
 # Architecture — Self-Critiquing RAG System
 
+> Current-code note: the API uses the explicit CriticRAG.run loop. The
+> LangGraph builder is optional and not used by the routes. The code default
+> for MAX_ATTEMPTS is 1; three is the hard maximum. Providers are Ollama,
+> Groq, or Anthropic, selected through LLM_PROVIDER.
+
 ## 1. What this system is
 
 A Retrieval-Augmented Generation system that does not trust its own first answer.
@@ -21,8 +26,9 @@ can route back to an earlier node.
    ("I don't have enough information") is not an edge case to handle later —
    it's a first-class terminal node in the graph from day one.
 2. **The iteration cap is non-negotiable.** The critic has discretion to stop
-   *early*, but there is always a hard ceiling (default: 3 attempts) enforced
-   in code, independent of what any prompt says. This is a correctness
+   *early*, but there is always a hard ceiling of 3 attempts enforced in code,
+   independent of what any prompt says. The current settings default is 1
+   attempt. This is a correctness
    requirement, not a nice-to-have — see `security.md` for why.
 3. **Two independent grounding signals, not one.** The LLM critic gives a
    qualitative judgment; a local NLI (entailment) model gives an independent
@@ -84,7 +90,7 @@ can route back to an earlier node.
 - **Metadata store**: SQLite. Tracks filename, ingest timestamp, chunk count,
   document id. Not Postgres — no need at this scale.
 
-### 4.2 LangGraph workflow (the core deliverable)
+### 4.2 Critic workflow (optional LangGraph representation)
 
 **State schema** (conceptual — finalize exact fields in Phase 3):
 - `query: str` — current query (may differ from original after reformulation)

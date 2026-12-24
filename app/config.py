@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     chunk_size_tokens: int = 500
     chunk_overlap_tokens: int = 50
-    top_k: int = 3
+    top_k: int = 5
     max_attempts: int = 1
     context_max_chars: int = 12000
     max_upload_bytes: int = 10 * 1024 * 1024

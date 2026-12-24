@@ -88,6 +88,15 @@ def matches(case, answer):
         evaluate = {'<': lt, '<=': le, '>': gt, '>=': ge}[op]
         if evaluate(Decimal(left), Decimal(right)) != (claimed == 'true'):
             return False
+    # The opening decision cannot name a different approver even if a
+    # later explanation quotes the correct tier.
+    approvers = {"28": "billing l1", "29": "billing lead", "30": "finance manager",
+                 "31": "finance manager"}
+    if case["id"] in approvers:
+        opening = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0].replace("billing level 1", "billing l1")
+        mentioned = {role for role in approvers.values() if role in opening}
+        if mentioned and approvers[case["id"]] not in mentioned:
+            return False
     return all(bool(re.search(rule.lstrip('!'), text)) != rule.startswith('!')
                for rule in FACTS[int(case['id']) - 1].split(';'))
 

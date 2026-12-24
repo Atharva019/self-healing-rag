@@ -97,3 +97,8 @@ def test_retrieval_hit_requires_matching_document():
 
     assert found([{"metadata": {"document_id": "aster", "section_id": "PLAN-01"}}]) == set()
     assert found([{"metadata": {"document_id": "policy", "section_id": "PLAN-01"}}]) == {"PLAN-01"}
+
+
+def test_wrong_opening_approval_decision_does_not_pass():
+    assert not matches({"id": "28"}, "₹1,499 needs Billing Lead approval. Up to ₹2,000 requires Billing L1.")
+    assert matches({"id": "28"}, "Billing L1, because ₹1,499 is within the ₹2,000 limit.")

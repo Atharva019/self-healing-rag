@@ -1,0 +1,30 @@
+name: Test and evaluate
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "2"
+      ANONYMIZED_TELEMETRY: "False"
+      HF_HUB_DISABLE_XET: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python -m evals.run --only retrieval --ids 1 18 23 40 52
+      - name: Check expected sections in the top five
+        run: |
+          python - <<'PY'
+          import csv
+          with open("data/eval/retrieval.csv") as f:
+              rows = [r for r in csv.DictReader(f) if r["mode"] == "full"]
+          assert len(rows) == 5 and all(r["hit5"] == "1" for r in rows), rows
+          PY

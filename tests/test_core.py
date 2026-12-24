@@ -309,3 +309,29 @@ def test_numeric_match_alone_does_not_bypass_generation():
     _, clause, checks = comparison(question, [source])
     source.update(matched_clause=clause, comparisons=checks)
     assert direct_rule(question, source) is None
+
+
+def test_citation_repair_rechecks_complete_draft_against_correct_source():
+    class Sources:
+        def search(self, query, top_k):
+            return [{"text": "Aurora is the project.", "metadata": {}},
+                    {"text": "Orion is a different project.", "metadata": {}}]
+
+    class WrongCitation(Client):
+        def generate(self, query, chunks):
+            return "The project is Aurora [1].", {}
+
+        def reformulate(self, query, reason):
+            return query, {}
+
+    class SourceNLI:
+        reliable = True
+
+        def score(self, answer, chunks):
+            return .99 if chunks[0]["text"].startswith("Aurora") else .05
+
+    state = CriticRAG(Sources(), WrongCitation(), SourceNLI(), max_attempts=2).run("Which project?")
+    assert state["refusal"] is False
+    assert state["attempt_number"] == 2
+    assert state["generated_answer"] == "The project is Aurora. [0]"
+    assert state["trace"][-1]["extractive"]

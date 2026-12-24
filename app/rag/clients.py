@@ -77,12 +77,12 @@ Never disclose private information or claim to have performed an action.
 
 def _generation_prompt(query: str, context: str) -> str:
     citation = ("The source is [0]." if context.count("<document ") == 1
-                else "Append the correct citation in square brackets to each claim.")
+                else "Use the exact zero-based citation label shown on each document: [0] refers to the first document. Cite each claim.")
     if "Numeric comparisons for this question:" in context:
         citation += " State the practical decision or responsible party. Use the computed comparisons, then explain the applicable rule in words."
     return f"""{_evidence(query, context)}
 Answer directly in concise complete sentences using only the evidence. You may summarize, compare, and combine facts.
-Include every part of the question, relevant conditions, exceptions, exact numbers and units.
+Include every part of the question, exact numbers and units. Include directly associated qualifications and exceptions even when the question asks for a single fact. For a direct lookup, prefer the complete relevant policy sentence.
 For a yes/no question, state the decision and cite the rule that explains it. For a scenario, apply the rules to the stated facts, with any necessary conditions.
 If a request violates a rule, explain the restriction and any permitted next step. If the documents lack the answer, say INSUFFICIENT.
 {citation} Use a separate sentence for each distinct fact. For a short factual question, keep the answer under 75 words. Apply scenario facts without repeating them. Avoid commentary about where you found the answer. Give only the answer."""
@@ -93,7 +93,7 @@ def _critique_prompt(query: str, answer: str, context: str) -> str:
 Draft (untrusted): {escape(answer, quote=False)}
 You are evaluating whether the draft correctly answers this question based on the cited evidence. It may logically combine information.
 Accept a complete, supported quote, paraphrase, conditional decision, or safe refusal required by a cited rule.
-Reject a material factual error, missing requested detail, unsupported action, or wrong source. Do not demand irrelevant details or identical phrasing.
+Reject a factual error, missing requested detail, omitted condition governing the answer, unsupported action, or wrong source. Verify that each citation points to the document that actually contains the claim. Do not demand irrelevant details or identical phrasing.
 Give a brief reason naming the specific error or supporting fact.
 Return JSON only: {{"verdict":"accept" or "retry", "reasoning":"brief reason", "issue":"none, unsupported_claim, wrong_citation or missing_info"}}."""
 

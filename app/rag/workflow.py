@@ -105,6 +105,17 @@ class CriticRAG:
         i, text = passages[best]
         return f"{text.removeprefix('- ')} [{i}]"
 
+    def _repair_citation(self, previous, chunks):
+        """Retain a complete draft when another retrieved source strongly entails it."""
+        if not getattr(self.nli, "reliable", True):
+            return None
+        answer = re.sub(r"\s*\[\d+\]", "", previous["answer"]).strip()
+        scored = [(self.nli.score(answer, [chunk]), i) for i, chunk in enumerate(chunks)]
+        if not scored or not getattr(self.nli, "reliable", True):
+            return None
+        score, i = max(scored)
+        return f"{answer} [{i}]" if score >= .90 else None
+
     def generate(self, state: RAGState) -> dict:
         self._emit("generate_start", attempt=state["attempt_number"])
         started = time.perf_counter()
@@ -126,7 +137,9 @@ class CriticRAG:
             clause = evidence[0].get("matched_clause")
             if clause:
                 excerpt = rule_excerpt(state["original_query"], evidence[0])
-            elif state.get("issue") != "missing_info" and not state["trace"][-1]["llm_supported"]:
+            elif state["trace"][-1]["llm_supported"]:
+                excerpt = self._repair_citation(state["trace"][-1], evidence)
+            elif state.get("issue") != "missing_info":
                 excerpt = self._excerpt(state["original_query"], evidence)
         if excerpt:
             answer, usage = excerpt, {}

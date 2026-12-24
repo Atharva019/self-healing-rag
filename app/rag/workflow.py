@@ -122,8 +122,10 @@ class CriticRAG:
         excerpt = None
         if state["attempt_number"] == 2 and evidence:
             clause = evidence[0].get("matched_clause")
-            excerpt = (rule_excerpt(state["original_query"], evidence[0]) if clause else
-                       self._excerpt(state["original_query"], evidence))
+            if clause:
+                excerpt = rule_excerpt(state["original_query"], evidence[0])
+            elif state.get("issue") != "missing_info":
+                excerpt = self._excerpt(state["original_query"], evidence)
         if excerpt:
             answer, usage = excerpt, {}
             draft(answer)
@@ -180,7 +182,11 @@ class CriticRAG:
         self._emit("reformulate_start", attempt=state["attempt_number"])
         started = time.perf_counter()
         reformulate = self.reformulator or self.client.reformulate
-        query, usage = reformulate(state["original_query"], f"{state['issue']}: {state['critic_reasoning']}")
+        original = state["original_query"]
+        rewrite, usage = reformulate(original, f"{state['issue']}: {state['critic_reasoning']}")
+        query = original
+        if rewrite.strip() and rewrite.strip() != original:
+            query += "\n" + rewrite.strip()[:500]
         self._emit("reformulate_complete", attempt=state["attempt_number"], usage=usage,
                    duration=time.perf_counter() - started)
         state["trace"][-1]["timings"]["reformulate"] = self.timings["reformulate"]

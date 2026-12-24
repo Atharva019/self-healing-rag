@@ -26,7 +26,7 @@ flowchart TD
     B -->|No| N[Refuse]
 ```
 
-The first attempt uses the strongest reranked source. On retry, the workflow can propose a short source excerpt or ask the generator to try again with more context. The search query can change while generation and verification continue to answer the original question. A missing reference, an unsupported statement and a missing fact produce different retry feedback.
+The first attempt now uses the two strongest reranked sources. On retry, the workflow can propose a short source excerpt or ask the generator to try again with more context. The search query can change while generation and verification continue to answer the original question. A missing reference, an unsupported statement and a missing fact produce different retry feedback.
 
 An API key selects a workspace. A user cannot supply a different owner in a query. A vector write failure rolls back SQLite and triggers a scoped cleanup. Even if cleanup fails, queries can only search document IDs committed for that owner. Tests force the failure after vector insertion and attempt cross-user reads and deletes on both stores.
 

@@ -233,3 +233,18 @@ def test_numeric_retry_explains_eligibility_and_catches_wrong_arithmetic():
     assert conflicts(question, "Yes, you qualify. [0]", [source])
     assert conflicts(question, "3 <= 5 is False. [0]", [source])
     assert not conflicts(question, rule_excerpt(question, source), [source])
+
+
+def test_retrieval_reformulation_retains_original_entities():
+    class RecordQueries(Retriever):
+        queries = []
+
+        def search(self, query, top_k):
+            self.queries.append(query)
+            return super().search(query, top_k)
+
+    source = RecordQueries()
+    rag = CriticRAG(source, RetryClient(), LowNLI(), max_attempts=2,
+                    reformulator=lambda query, reason: ("related policy details", {}))
+    rag.run("What is Aurora?")
+    assert source.queries == ["What is Aurora?", "What is Aurora?\nrelated policy details"]

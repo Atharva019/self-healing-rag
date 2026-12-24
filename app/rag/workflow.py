@@ -94,7 +94,9 @@ class CriticRAG:
         for i, chunk in enumerate(chunks):
             for line in evidence_text(chunk["text"]).splitlines():
                 parts = [line] if line.startswith("- ") else re.split(r"(?<=[.!?])\s+", line)
-                passages.extend((i, part) for part in parts if 20 <= len(part) <= 600
+                # A nearby qualifier can complete a direct policy answer.
+                options = parts + [" ".join(parts[j:j + 2]) for j in range(len(parts) - 1)]
+                passages.extend((i, part) for part in options if 20 <= len(part) <= 600
                                 and "[instruction removed]" not in part and not re.search(r"\[\d+\]", part))
         if not passages:
             return None
@@ -102,6 +104,10 @@ class CriticRAG:
         best = max(range(len(scores)), key=scores.__getitem__)
         if scores[best] < 0.8:
             return None
+        # Prefer the complete neighboring rule when the reranker considers
+        # both passages essentially equally relevant.
+        top = [j for j in range(len(scores)) if scores[j] >= scores[best] - .02]
+        best = max(top, key=lambda j: len(passages[j][1]))
         i, text = passages[best]
         return f"{text.removeprefix('- ')} [{i}]"
 
@@ -136,10 +142,14 @@ class CriticRAG:
         if state["attempt_number"] == 2 and evidence:
             clause = evidence[0].get("matched_clause")
             if clause:
-                excerpt = rule_excerpt(state["original_query"], evidence[0])
+                candidate = rule_excerpt(state["original_query"], evidence[0])
+                if candidate != state["trace"][-1]["answer"]:
+                    excerpt = candidate
             elif state["trace"][-1]["llm_supported"]:
                 excerpt = self._repair_citation(state["trace"][-1], evidence)
-            elif state.get("issue") != "missing_info":
+            compound = re.search(r"\band\s+(?:what|how|when|where|who|which|is|are|does|do|can|should|must|will|would|whether|if)\b",
+                                 state["original_query"], re.I)
+            if not excerpt and not clause and not compound and state.get("issue") != "missing_info":
                 excerpt = self._excerpt(state["original_query"], evidence)
         if excerpt:
             answer, usage = excerpt, {}

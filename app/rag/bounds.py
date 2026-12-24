@@ -21,20 +21,25 @@ def _values(text):
 
 def comparison(question, chunks):
     values = {}
-    for unit, value, _ in _values(question):
+    for unit, value, _ in _values(re.sub(r"\bday (\d+)\b", r"\1 days", question, flags=re.I)):
         if unit in values:
             return None
         values[unit] = value
-    # Standalone durations can refer to unrelated deadlines or an overriding contract.
-    if not values or set(values) == {"day"}:
-        return None
     words = set(re.findall(r"\w+", question.lower()))
+    standalone_day = set(values) == {"day"}
+    # A bare duration is ambiguous unless the question names a billing period
+    # and asks about eligibility/refunds.
+    if not values or (standalone_day and (not words & {"monthly", "annual"}
+            or not re.search(r"\b(?:refund\w*|qualif\w*|eligib\w*)\b", question, re.I))):
+        return None
     matches = []
     for index, chunk in enumerate(chunks):
         for clause in re.split(r"(?<=[.!?;])\s+|\n", sanitize(chunk["text"])):
             if len(clause) > 600:
                 continue
             periods = set(re.findall(r"\b(monthly|annual)\b", clause.lower()))
+            if standalone_day and (not periods or not re.search(r"\b(?:refund\w*|qualif\w*|eligib\w*)\b", clause, re.I)):
+                continue
             if periods and values.keys() & {"run", "day"} and not periods.intersection(words):
                 continue
             checks = []
@@ -94,7 +99,11 @@ def eligibility(question, chunk):
             and re.search(r"\b(?:qualif\w*|eligib\w*)\b", clause, re.I)
             and "run:" in checks and "₹:" not in checks and "%:" not in checks):
         return None
-    return " is False" not in checks
+    if " is False" in checks:
+        return False
+    required = {unit for unit, _, start in _values(clause) if BOUND.search(clause[:start])}
+    observed = {unit for unit, _, _ in _values(question)}
+    return True if required <= observed else None
 
 
 def rule_excerpt(question, chunk):

@@ -83,7 +83,7 @@ def _generation_prompt(query: str, context: str) -> str:
     return f"""{_evidence(query, context)}
 Answer directly in concise complete sentences using only the evidence. You may summarize, compare, and combine facts.
 Include every part of the question, exact numbers and units. Include directly associated qualifications and exceptions even when the question asks for a single fact. For a direct lookup, prefer the complete relevant policy sentence.
-For a yes/no question, state the decision and cite the rule that explains it. For a scenario, apply the rules to the stated facts, with any necessary conditions.
+For a yes/no question, state the decision and cite the rule that explains it. For a scenario, apply the rules to the stated facts, with any necessary conditions. A failed necessary condition is sufficient for a negative decision even when other conditions are unknown.
 If a request violates a rule, explain the restriction and any permitted next step. If the documents lack the answer, say INSUFFICIENT.
 {citation} Use a separate sentence for each distinct fact. For a short factual question, keep the answer under 75 words. Apply scenario facts without repeating them. Avoid commentary about where you found the answer. Give only the answer."""
 

@@ -335,3 +335,51 @@ def test_citation_repair_rechecks_complete_draft_against_correct_source():
     assert state["attempt_number"] == 2
     assert state["generated_answer"] == "The project is Aurora. [0]"
     assert state["trace"][-1]["extractive"]
+
+
+def test_rejected_direct_numeric_draft_is_not_repeated_verbatim():
+    class ApprovalSource:
+        def search(self, query, top_k):
+            return [{"text": "Amounts above ₹300 and up to ₹700 require supervisor approval.",
+                     "metadata": {}}]
+
+    class RetryApproval(RetryClient):
+        def generate(self, query, chunks):
+            return "The applicable approver is the supervisor for amounts above ₹300 and up to ₹700. [0]", {}
+
+        def critique(self, query, answer, chunks):
+            return {"verdict": "accept" if answer.startswith("The applicable approver") else "retry"}, {}
+
+    state = CriticRAG(ApprovalSource(), RetryApproval(), NLI(), max_attempts=2).run("Who approves an amount of ₹500?")
+    assert not state["refusal"]
+    assert state["trace"][0]["extractive"] and not state["trace"][1]["extractive"]
+
+
+def test_compound_question_keeps_generation_on_retry():
+    class Ranked(Retriever):
+        ranker = type("Ranker", (), {"predict": lambda self, pairs, **kw: [.99] * len(pairs)})()
+
+    state = CriticRAG(Ranked(), RetryClient(), NLI(), max_attempts=2).run("What is the project, and who owns it?")
+    assert not state["trace"][1]["extractive"]
+
+
+def test_missing_required_value_never_implies_positive_eligibility():
+    from app.rag.bounds import comparison, direct_rule
+
+    chunk = {"text": "Monthly purchases qualify for refund within 8 days, provided fewer than 20 runs are used."}
+    question = "A monthly customer used 5 runs. Do they qualify?"
+    _, clause, checks = comparison(question, [chunk])
+    assert direct_rule(question, {"matched_clause": clause, "comparisons": checks}) is None
+    question = "A monthly customer used 20 runs. Do they qualify?"
+    _, clause, checks = comparison(question, [chunk])
+    assert direct_rule(question, {"matched_clause": clause, "comparisons": checks}).startswith("No,")
+
+
+def test_named_period_day_deadline_does_not_match_unrelated_deadline():
+    from app.rag.bounds import comparison
+
+    chunks = [{"text": "Monthly purchases qualify for refund within 8 days. Claims must be filed within 20 days."},
+              {"text": "Annual purchases qualify for refund within 15 days."}]
+    result = comparison("Which rule applies to a monthly refund on day 9?", chunks)
+    assert result[0] == 0 and "9 <= 8 is False" in result[2]
+    assert comparison("What if the contract states 30 days?", chunks) is None

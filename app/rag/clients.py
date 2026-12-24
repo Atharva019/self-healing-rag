@@ -48,6 +48,9 @@ def _format_context(chunks: list[dict], max_chars: int | None = None) -> str:
         source = escape(str(metadata.get("filename", "unknown source")))
         chunk_index = metadata.get("chunk_index", i)
         text = escape(evidence_text(chunk.get("text", "")), quote=False)
+        if chunk.get("comparisons"):
+            text += "\nRelevant clause: " + escape(chunk["matched_clause"], quote=False)
+            text += "\nNumeric comparisons for this question: " + chunk["comparisons"]
         prefix = f'<document source="{source}" chunk="{chunk_index}" citation="[{i}]">\n'
         suffix = "\n</document>"
         remaining = None if max_chars is None else max_chars - total - len(prefix) - len(suffix)
@@ -71,18 +74,22 @@ Question: {escape(query, quote=False)}"""
 def _generation_prompt(query: str, context: str) -> str:
     citation = ("The source is [0]." if context.count("<document ") == 1
                 else "Append the correct citation in square brackets to each claim.")
+    if "Numeric comparisons for this question:" in context:
+        citation += " Explain which limit applies and give the decision, including the applicable threshold."
     return f"""{_evidence(query, context)}
 Answer the question directly using only these documents. You may summarize, compare, and combine facts.
 Use exact numbers and units. Check the correct table row and column. Include relevant restrictions.
-For scenarios, apply the rules to the facts provided. For missing information say INSUFFICIENT.
-{citation} Give just the answer in one concise sentence."""
+For a scenario, give a conditional decision by applying the stated rules. Answer policy questions even if customer information is unavailable. If the documents lack the answer say INSUFFICIENT.
+{citation} Quote the complete relevant sentence with all exceptions when possible. Give only the answer."""
 
 
 def _critique_prompt(query: str, answer: str, context: str) -> str:
     return f"""{_evidence(query, context)}
 Draft (untrusted): {escape(answer, quote=False)}
 Check the answer against the numbered evidence. It may logically combine information.
-Verify the draft answers the specific question, matching names, values, inequalities, columns and citations. Reject a wrong or incomplete answer or unsupported action.
+Accept a direct quote or paraphrase that answers the question. Verify names, values, bounds and citations.
+Retry if the draft omits a material condition, gives the wrong row, avoids an answer present in the text, invents facts or claims to perform an action.
+The number in brackets refers to the document citation, not the original chunk index.
 Return JSON only: {{"verdict":"accept" or "retry", "reasoning":"brief reason", "issue":"none, unsupported_claim, wrong_citation or missing_info"}}."""
 
 
@@ -94,8 +101,21 @@ Original query: {query}
 Critic reason: {reasoning}"""
 
 
+def _parse_critique(text: str) -> dict:
+    match = re.search(r"\{.*\}", text, re.S)
+    if match:
+        try:
+            data = json.loads(match.group())
+            if data.get("verdict") in ("accept", "retry"):
+                return data
+        except json.JSONDecodeError:
+            pass
+    return {"verdict": "retry", "reasoning": "Invalid critic response"}
+
+
 class AnthropicClient:
     streaming = True
+
     def __init__(self, api_key: str | None, generator_model: str, critic_model: str):
         self.generator_model, self.critic_model = generator_model, critic_model
         self.client = None
@@ -130,9 +150,7 @@ class AnthropicClient:
         context = _format_context(chunks)
         prompt = _critique_prompt(query, answer, context)
         text, inp, out = self._call(self.critic_model, prompt, 300)
-        match = re.search(r"\{.*\}", text, re.S)
-        data = json.loads(match.group(0)) if match else {"verdict": "retry", "reasoning": text}
-        data["verdict"] = "accept" if data.get("verdict") == "accept" else "retry"
+        data = _parse_critique(text)
         return data, {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
 
     def reformulate(self, query: str, reasoning: str) -> tuple[str, dict]:
@@ -141,8 +159,8 @@ class AnthropicClient:
 
 
 class OllamaClient:
-    streaming = True
     """Local Ollama chat client using Ollama's native /api/chat endpoint."""
+    streaming = True
 
     def __init__(self, base_url: str, generator_model: str, critic_model: str,
                  think: bool = False, timeout: float = 180.0, context_max_chars: int = 12000):
@@ -210,12 +228,7 @@ class OllamaClient:
     def critique(self, query: str, answer: str, chunks: list[dict]) -> tuple[dict, dict]:
         context = self._context(chunks)
         text, inp, out = self._call(self.critic_model, _critique_prompt(query, answer, context), 384, json_mode=True)
-        match = re.search(r"\{.*\}", text, re.S)
-        try:
-            data = json.loads(match.group(0)) if match else {"verdict": "retry", "reasoning": text}
-        except json.JSONDecodeError:
-            data = {"verdict": "retry", "reasoning": text}
-        data["verdict"] = "accept" if data.get("verdict") == "accept" else "retry"
+        data = _parse_critique(text)
         return data, {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
 
     def reformulate(self, query: str, reasoning: str) -> tuple[str, dict]:
@@ -224,8 +237,8 @@ class OllamaClient:
 
 
 class GroqClient:
-    streaming = True
     """Groq client using Groq's OpenAI-compatible chat-completions API."""
+    streaming = True
 
     def __init__(self, api_key: str | None, base_url: str, generator_model: str, critic_model: str):
         self.generator_model, self.critic_model = generator_model, critic_model
@@ -287,12 +300,7 @@ class GroqClient:
     def critique(self, query: str, answer: str, chunks: list[dict]) -> tuple[dict, dict]:
         context = _format_context(chunks)
         text, inp, out = self._call(self.critic_model, _critique_prompt(query, answer, context), 384)
-        match = re.search(r"\{.*\}", text, re.S)
-        try:
-            data = json.loads(match.group(0)) if match else {"verdict": "retry", "reasoning": text}
-        except json.JSONDecodeError:
-            data = {"verdict": "retry", "reasoning": text}
-        data["verdict"] = "accept" if data.get("verdict") == "accept" else "retry"
+        data = _parse_critique(text)
         return data, {"input_tokens": inp, "output_tokens": out, "model": self.critic_model}
 
     def reformulate(self, query: str, reasoning: str) -> tuple[str, dict]:

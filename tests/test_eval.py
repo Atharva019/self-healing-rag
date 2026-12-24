@@ -26,3 +26,11 @@ def test_wrong_source_fails_even_if_answer_matches():
     case = {'id': '1', 'sections': 'PLAN-01', 'defer': '0'}
     chunks = [{'metadata': {'section_id': 'BILL-01'}}]
     assert not score(case, '₹499 [0]', chunks, False, Entails())['citation']
+
+
+def test_continuation_windows_keep_labels_without_changing_embedded_text():
+    from evals.run import windows
+
+    chunks = list(windows("## Title (DOC-01)\nA B C D E F", 3, 0))
+    assert chunks[-1].section_id == "DOC-01"
+    assert chunks[-1].text == "D E F"

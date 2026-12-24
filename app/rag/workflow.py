@@ -4,6 +4,9 @@ import re
 import time
 from typing import Any, Callable, TypedDict
 
+from .bounds import comparison
+from .clients import evidence_text
+
 logger = logging.getLogger("self_healing_rag")
 
 
@@ -21,6 +24,7 @@ class RAGState(TypedDict, total=False):
     query: str
     retrieved_chunks: list[dict]
     evidence: list[dict]
+    extractive: bool
     generated_answer: str
     critic_verdict: str
     grounding_score: float
@@ -33,7 +37,6 @@ class RAGState(TypedDict, total=False):
     retrieval_debug: dict
     confidence: float | None
     issue: str
-    timings: dict
 
 
 class CriticRAG:
@@ -57,9 +60,15 @@ class CriticRAG:
                 logger.debug("progress_callback_failed", exc_info=True)
 
     def retrieve(self, state: RAGState) -> dict:
+        self.timings.clear()
         self._emit("retrieve_start", attempt=state["attempt_number"], query=state["query"])
         started = time.perf_counter()
         chunks = self.retriever.search(state["query"], self.top_k)
+        match = comparison(state["original_query"], chunks)
+        if match:
+            index, clause, checks = match
+            source = chunks.pop(index)
+            chunks.insert(0, {**source, "matched_clause": clause, "comparisons": checks})
         self._emit("retrieve_complete", attempt=state["attempt_number"], chunks=len(chunks), duration=time.perf_counter() - started)
         debug_chunks = [{
             "citation": f"[{i}]",
@@ -67,13 +76,33 @@ class CriticRAG:
             "chunk_index": chunk.get("metadata", {}).get("chunk_index", i),
             "distance": chunk.get("distance"),
             "relevance": chunk.get("relevance"),
-            "page": chunk["metadata"].get("page"),
-            "heading": chunk["metadata"].get("heading"),
-            "section_id": chunk["metadata"].get("section_id"),
+            "page": chunk.get("metadata", {}).get("page"),
+            "heading": chunk.get("metadata", {}).get("heading"),
+            "section_id": chunk.get("metadata", {}).get("section_id"),
             "characters": len(chunk.get("text", "")),
             "preview": chunk.get("text", "")[:240],
         } for i, chunk in enumerate(chunks)]
         return {"retrieved_chunks": chunks, "retrieval_debug": {"count": len(chunks), "chunks": debug_chunks}}
+
+    def _excerpt(self, question, chunks):
+        """Offer a verbatim candidate when a paraphrase failed validation."""
+        ranker = getattr(self.retriever, "ranker", None)
+        if not ranker:
+            return None
+        passages = []
+        for i, chunk in enumerate(chunks):
+            for line in evidence_text(chunk["text"]).splitlines():
+                parts = [line] if line.startswith("- ") else re.split(r"(?<=[.!?])\s+", line)
+                passages.extend((i, part) for part in parts if 20 <= len(part) <= 600
+                                and "[instruction removed]" not in part and not re.search(r"\[\d+\]", part))
+        if not passages:
+            return None
+        scores = ranker.predict([(question, text) for _, text in passages], show_progress_bar=False)
+        best = max(range(len(scores)), key=scores.__getitem__)
+        if scores[best] < 0.8:
+            return None
+        i, text = passages[best]
+        return f"{text.removeprefix('- ')} [{i}]"
 
     def generate(self, state: RAGState) -> dict:
         self._emit("generate_start", attempt=state["attempt_number"])
@@ -89,7 +118,15 @@ class CriticRAG:
         evidence = state["retrieved_chunks"]
         if evidence and "relevance" in evidence[0] and state["attempt_number"] < 3:
             evidence = evidence[:state["attempt_number"]]
-        if self.progress_callback and getattr(self.client, "streaming", False):
+        excerpt = None
+        if state["attempt_number"] == 2 and evidence:
+            clause = evidence[0].get("matched_clause")
+            excerpt = (clause.rstrip(";") + " [0]" if clause else
+                       self._excerpt(state["original_query"], evidence))
+        if excerpt:
+            answer, usage = excerpt, {}
+            draft(answer)
+        elif self.progress_callback and getattr(self.client, "streaming", False):
             answer, usage = generate(question, evidence, on_token=draft)
         else:
             answer, usage = generate(question, evidence)
@@ -97,7 +134,7 @@ class CriticRAG:
             answer = f"{answer.strip()} [0]"
         self._emit("generate_complete", attempt=state["attempt_number"], usage=usage,
                    duration=time.perf_counter() - started)
-        return {"generated_answer": answer, "evidence": evidence, "token_usage": _merge_usage(state.get("token_usage"), usage)}
+        return {"generated_answer": answer, "evidence": evidence, "extractive": bool(excerpt), "token_usage": _merge_usage(state.get("token_usage"), usage)}
 
     def critique(self, state: RAGState) -> dict:
         self._emit("critique_start", attempt=state["attempt_number"])
@@ -131,7 +168,7 @@ class CriticRAG:
         result = dict(critic_verdict=verdict, grounding_score=score, critic_reasoning=reason,
                       confidence=confidence, issue=issue)
         total = _merge_usage(state.get("token_usage"), usage)
-        entry = dict(llm_supported=supported, attempt=state["attempt_number"], query=state["query"], chunks=chunks,
+        entry = dict(llm_supported=supported, extractive=state["extractive"], attempt=state["attempt_number"], query=state["query"], chunks=chunks,
                      answer=answer, token_usage=total, timings=dict(self.timings), **result)
         return {**result, "trace": state.get("trace", []) + [entry], "token_usage": total}
 
@@ -163,7 +200,6 @@ class CriticRAG:
                            "trace": [], "refusal": False}
         self._emit("query_start", query=query, max_attempts=state["max_attempts"])
         while True:
-            self.timings.clear()
             state.update(self.retrieve(state))
             state.update(self.generate(state))
             if fast:
@@ -190,7 +226,9 @@ class CriticRAG:
                 self._emit("query_complete", attempts=len(state["trace"]), verdict=state.get("critic_verdict"))
                 return state
             if route == "give_up":
-                state.update(self.give_up(state)); self._emit("query_complete", attempts=len(state["trace"]), verdict="refusal"); return state
+                state.update(self.give_up(state))
+                self._emit("query_complete", attempts=len(state["trace"]), verdict="refusal")
+                return state
             state.update(self.reformulate(state))
 
 

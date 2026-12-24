@@ -24,10 +24,10 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     chunk_size_tokens: int = 500
     chunk_overlap_tokens: int = 50
-    top_k: int = 5
-    max_attempts: int = 1
+    top_k: int = Field(default=5, ge=1, le=20)
+    max_attempts: int = Field(default=1, ge=1, le=3)
     context_max_chars: int = 12000
-    max_upload_bytes: int = 10 * 1024 * 1024
+    max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True)
 
     @field_validator("api_keys")

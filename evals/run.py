@@ -16,26 +16,33 @@ from app.rag.workflow import CriticRAG
 from app.storage.qdrant import QdrantStore
 from app.storage.vector import Embedder, Retriever, VectorStore, load_ranker
 from evals.report import report
-from evals.scoring import score, sections
+from evals.scoring import score
 
 HERE = Path(__file__).parent
 USER, DOC = "eval", "policy"
 
 
 def windows(text, size, overlap):
-    # Match the original whitespace windows. Label them only after retrieval.
-    words = text.split()
+    # Labels are evaluation-only. Include continued sections even without their heading.
+    words, labels = [], []
+    section = ""
+    for line in text.splitlines():
+        header = re.match(r"^## .*?\(([A-Z]+-\d+)\)", line)
+        if header:
+            section = header.group(1)
+        row = line.split()
+        words.extend(row)
+        labels.extend([section] * len(row))
     for start in range(0, len(words), size - overlap):
-        yield TextChunk(" ".join(words[start:start + size]), start // (size - overlap))
+        ids = sorted(set(labels[start:start + size]) - {""})
+        yield TextChunk(" ".join(words[start:start + size]), start // (size - overlap),
+                        section_id=" ".join(ids))
         if start + size >= len(words):
             break
 
 
 def found(chunks):
-    ids = sections(chunks)
-    for chunk in chunks:
-        ids.update(re.findall(r"\(([A-Z]+-\d+)\)", chunk['text']))
-    return ids
+    return {s for c in chunks for s in c['metadata']['section_id'].split()}
 
 
 def benchmark(cases, searches):
@@ -75,13 +82,16 @@ def answers(cases, retriever, model, nli):
         refused = first['answer'].strip().upper().startswith('INSUFFICIENT')
         fallback = rag.give_up(state)['generated_answer']
         variants = [('no-critic', first, refused, times['generate_complete'], 1)]
+        def calls(n):
+            return 3 * n - 1 - sum(t['extractive'] for t in trace[:n])
+
         for cap in (1, 3):
             last = next((t for t in trace[:cap] if t['llm_supported']), trace[:cap][-1])
             n = last['attempt']
-            variants.append((f'critic-{cap}', last, not last['llm_supported'], verdict_times[n-1], 3*n-1))
-        variants.append(('full', trace[-1], state['refusal'], elapsed, 3*len(trace)-1))
+            variants.append((f'critic-{cap}', last, not last['llm_supported'], verdict_times[n-1], calls(n)))
+        variants.append(('full', trace[-1], state['refusal'], elapsed, calls(len(trace))))
         measured = {}
-        for mode, attempt, refused, seconds, calls in variants:
+        for mode, attempt, refused, seconds, count in variants:
             answer = fallback if refused else attempt['answer']
             chunks = attempt['chunks']
             key = (attempt['attempt'], refused)
@@ -89,7 +99,7 @@ def answers(cases, retriever, model, nli):
                 measured[key] = score(case, answer, chunks, refused, nli)
             print(mode, case["id"], round(seconds, 2), answer[:100], flush=True)
             yield dict(mode=mode, id=case["id"], model=model, seconds=round(seconds, 4),
-                       calls=calls, first_token=times.get('draft_token', ''), answer=answer,
+                       calls=count, extractive=int(attempt["extractive"]), first_token=times.get('draft_token', ''), answer=answer,
                        retrieved=' '.join(c['metadata']['section_id'] or '-' for c in chunks),
                        **measured[key])
 
@@ -129,13 +139,16 @@ def main():
             store.add(parts, DOC, "policy.md", USER)
             return Retriever(store, USER, [DOC])
 
-        dense = chroma('chroma', chunks)
         q = QdrantStore(args.url, embedder, 'eval_' + uuid4().hex)
         try:
             q.add(chunks, DOC, 'policy.md', USER)
             ranker = load_ranker(settings.reranker_model)
             full = Retriever(q, USER, [DOC], ranker)
             if args.only in (None, 'retrieval'):
+                dense = chroma('chroma', chunks)
+                # Measure each store with the same warm query embeddings.
+                for case in cases:
+                    embedder.query(case['question'])
                 searches = {
                     'original': chroma('original', list(windows(text, 500, 50))).search,
                     'window120': chroma('small', list(windows(text, 120, 12))).search,

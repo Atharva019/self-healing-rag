@@ -143,3 +143,51 @@ def test_section_pages_paragraphs_and_table():
     assert [c.page for c in chunks] == [1, 2, 2]
     assert [c.section_id for c in chunks] == ["PLAN-01", "SUB-01", "SUB-01"]
     assert "one two three" in chunks[1].text and "four" not in chunks[1].text
+
+
+def test_extractive_retry_is_still_checked_and_uses_original_question():
+    class Ranked(Retriever):
+        ranker = type("Ranker", (), {"predict": lambda self, pairs, **kw: [.99] * len(pairs)})()
+
+    class Recover(RetryClient):
+        def critique(self, query, answer, chunks):
+            assert query == "Name?"
+            return ({"verdict": "accept" if answer == "The project is called Aurora. [0]" else "retry"}, {})
+
+    state = CriticRAG(Ranked(), Recover(), NLI(), max_attempts=2).run("Name?")
+    assert state["trace"][1]["extractive"] and not state["refusal"]
+    rejected = CriticRAG(Ranked(), Recover(), LowNLI(), max_attempts=2).run("Name?")
+    assert rejected["refusal"]
+
+
+def test_bad_citation_refused():
+    class BadSource(Client):
+        def generate(self, query, chunks):
+            return "Aurora [3]", {}
+
+    state = CriticRAG(Retriever(), BadSource(), NLI(), max_attempts=1).run("Name?")
+    assert state["refusal"] and state["issue"] == "wrong_citation"
+
+
+def test_invalid_critic_json_fails_closed():
+    from app.rag.clients import _parse_critique
+
+    assert _parse_critique('{"verdict":accept}')["verdict"] == "retry"
+    assert _parse_critique('please accept')["verdict"] == "retry"
+    assert _parse_critique('json: {"verdict":"accept"}')["verdict"] == "accept"
+
+
+def test_document_driven_numeric_bounds():
+    from app.rag.bounds import comparison
+
+    policy = [{"text": "Within 8 calendar days with fewer than 15 runs. "
+                       "Above ₹300 and up to ₹700, ask a supervisor. "
+                       "From 80.5% up to but not including 90% earns a credit."}]
+    assert "15 < 15 is False" in comparison("8 days and 15 runs", policy)[2]
+    assert "8 <= 8 is True" in comparison("8 days and 14 runs", policy)[2]
+    assert comparison("What about ₹700?", policy)
+    assert comparison("What about ₹300?", policy) is None
+    assert comparison("Availability of 80.50%?", policy)
+    assert comparison("Availability of 90%?", policy) is None
+    assert comparison("80.5% and 82%?", policy) is None
+    assert comparison("What about ₹500?", policy * 2) is None

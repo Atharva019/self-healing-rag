@@ -72,6 +72,8 @@
   const headers = () => ({'X-API-Key': $('key').value.trim()});
   $('key').oninput = () => {
     $('documents').textContent = '';
+    $('question').value = '';
+    $('file').value = '';
     $('result').textContent = '';
     setStatus('Load documents to connect.');
   };
@@ -97,8 +99,29 @@
     const verdict = data.refusal ? 'Refused' : (data.critic_verdict || 'unknown');
     const trace = (data.trace || []).map(item => `<details><summary>Attempt ${item.attempt}: ${item.critic_verdict} · score ${Number(item.grounding_score || 0).toFixed(2)}</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>`).join('');
     const retrieval = data.retrieval_debug || {count: 0, chunks: []};
-    const sources = retrieval.chunks.map(c => [c.citation, c.filename, c.section_id, c.page && 'p. ' + c.page].filter(Boolean).join(' ')).join(' · ') || 'none';
-    $('result').innerHTML = `<div class="answer">${escapeHtml(data.answer || '')}</div><div class="meta"><span class="pill">${verdict}</span><span class="pill">Grounding: ${data.grounding_score == null ? '—' : Number(data.grounding_score).toFixed(2)}</span><span class="pill">Confidence: ${data.confidence == null ? '—' : Number(data.confidence).toFixed(2)}</span>${data.cached ? '<span class="pill">Cached</span>' : ''}<span class="pill">Attempts: ${data.attempts || 0}</span><span class="pill">Retrieved: ${retrieval.count}</span></div><p class="empty">Sources: ${escapeHtml(sources)}</p>${data.critic_reasoning ? `<p><b>Critic:</b> ${escapeHtml(data.critic_reasoning)}</p>` : ''}<details><summary>Retrieval diagnostics</summary><pre>${escapeHtml(JSON.stringify(retrieval, null, 2))}</pre></details>${trace}`;
+    const score = value => value == null ? '—' : Number(value).toFixed(2);
+    const sources = retrieval.chunks.map((chunk, i) => {
+      const label = [chunk.citation, chunk.filename, chunk.section_id, chunk.page && 'p. ' + chunk.page].filter(Boolean).join(' ');
+      const cited = !data.refusal && data.answer.includes(chunk.citation);
+      const source = data.retrieved_chunks[i];
+      return `<details><summary>${cited ? 'Cited · ' : ''}${escapeHtml(label)}</summary>
+        <pre>${escapeHtml(source.text)}</pre>
+        ${source.comparisons ? `<p>Numeric checks · ${escapeHtml(source.comparisons)}</p>` : ''}</details>`;
+    }).join('');
+    $('result').innerHTML = `
+      <div class="answer">${escapeHtml(data.answer || '')}</div>
+      <div class="meta">
+        <span class="pill">${escapeHtml(verdict)}</span>
+        <span class="pill">Grounding · ${score(data.grounding_score)}</span>
+        <span class="pill">Confidence · ${score(data.confidence)}</span>
+        ${data.cached ? '<span class="pill">Cached</span>' : ''}
+        <span class="pill">Attempts · ${data.attempts || 0}</span>
+      </div>
+      ${data.critic_reasoning ? `<p><b>Critic</b> · ${escapeHtml(data.critic_reasoning)}</p>` : ''}
+      <h3>Retrieved sources</h3>${sources}
+      <h3>Run details</h3>
+      <details><summary>Retrieval diagnostics</summary><pre>${escapeHtml(JSON.stringify(retrieval, null, 2))}</pre></details>
+      ${trace}`;
   };
   const progressText = event => ({
     query_start: 'Starting query...', retrieve_start: `Attempt ${event.attempt}: retrieving context...`,
@@ -120,7 +143,7 @@
         const event = JSON.parse(line.slice(6));
         if (event.event === 'error') throw new Error(event.message);
         if (event.event === 'result') { showResult(event.result); continue; }
-        if (event.event === 'generate_start') $('result').textContent = 'Unverified draft\n';
+        if (event.event === 'generate_start') $('result').innerHTML = '<p class="empty">Unverified draft</p>';
         if (event.event === 'draft_token') { $('result').append(event.text); continue; }
         setStatus(progressText(event));
       }
@@ -144,7 +167,9 @@
     catch (error) { setStatus(error.message, 'error'); }
   };
   const loadDocuments = async () => {
+    const key = $('key').value;
     const data = await request('/documents');
+    if ($('key').value !== key) return;
     $('documents').innerHTML = data.documents.length ? data.documents.map(document => `<div class="document"><span class="document-name" title="${escapeHtml(document.filename)}">${escapeHtml(document.filename)} <span class="pill">${document.chunk_count} chunks</span></span><button class="delete" data-document-id="${escapeHtml(document.document_id)}">Remove</button></div>`).join('') : '<div class="empty">No documents loaded.</div>';
     document.querySelectorAll('[data-document-id]').forEach(button => button.onclick = () => removeDocument(button.dataset.documentId, button));
     setStatus(data.documents.length ? `${data.documents.length} document(s) available.` : 'No documents uploaded yet.', data.documents.length ? 'success' : '');

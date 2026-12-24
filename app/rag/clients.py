@@ -347,8 +347,9 @@ class NLIValidator:
                 premises.extend(sentences)
                 if len(sentences) > 1:
                     premises.extend(" ".join(sentences[i:i + 2]) for i in range(len(sentences) - 1))
-            if 0 < len(rendered.split()) <= 300:
+            if 0 < len(rendered.split()) <= 120:
                 premises.append(rendered)
+        premises = list(dict.fromkeys(premises))
         if not premises:
             return 0.0
         try:
@@ -361,7 +362,12 @@ class NLIValidator:
                     self.reliable = True
             if self._model is not None:
                 pairs = [(premise, claim) for claim in claims for premise in premises]
-                scores = self._model.predict(pairs)
+                # Group short pairs together to avoid padding every pair in a
+                # CPU batch to the length of a single long policy paragraph.
+                ordered = sorted(set(pairs), key=lambda pair: len(pair[0]) + len(pair[1]))
+                predictions = self._model.predict(ordered, batch_size=16, show_progress_bar=False)
+                lookup = dict(zip(ordered, predictions, strict=True))
+                scores = [lookup[pair] for pair in pairs]
                 self.reliable = True
                 import numpy as np
                 scores = np.asarray(scores)

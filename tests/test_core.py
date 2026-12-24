@@ -110,7 +110,7 @@ def test_nli_uses_entailment_label_not_neutral():
     validator = NLIValidator("unused")
 
     class Model:
-        def predict(self, pairs):
+        def predict(self, pairs, **kwargs):
             return [[1.0, 8.0, 0.5] for _ in pairs]  # contradiction, entailment, neutral
 
     validator._model = Model()
@@ -124,7 +124,7 @@ def test_nli_considers_adjacent_sentences_and_ignores_bare_yes():
     validator = NLIValidator("unused")
 
     class Model:
-        def predict(self, pairs):
+        def predict(self, pairs, **kwargs):
             assert all(claim != "Yes." for _, claim in pairs)
             return [[0.0, 9.0, 0.0] if "Owners qualify. Exports take 3 days." in premise
                     else [9.0, 0.0, 0.0] for premise, _ in pairs]

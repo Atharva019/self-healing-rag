@@ -74,6 +74,20 @@ The same 70 questions, 13 sections including the introduction and warm MiniLM qu
 
 Hybrid search moved a correct section to first place on 61 of 68 questions, up from 51 with dense search. Reranking reached 63. The original four windows fit entirely inside five results, so **the plan’s top-five improvement target was not met**. Section overlap counts partial windows. The new index missed AGENT-01 on Q65 and DATA-01 on Q70.
 
+### Source-disambiguation stress test
+
+The original policy has only four baseline windows, making its top-five hit rate a ceiling. A supplementary stress test uses the same 70 questions with an explicit Nexora company context and eight deliberately similar synthetic policies. Each document is labeled by company. A hit requires the correct Nexora document and section. The index contains 117 structured chunks across nine documents.
+
+| Search | Hit@1 | Hit@5 | Section coverage@5 | Mean ms |
+|---|---:|---:|---:|---:|
+| Original Chroma windows | 64.7% | 95.6% | 94.1% | 3.90 |
+| Chroma structured | 66.2% | 94.1% | 91.9% | 4.54 |
+| Qdrant dense | 66.2% | 94.1% | 91.9% | 1.89 |
+| Qdrant hybrid | 85.3% | 97.1% | 96.3% | 2.38 |
+| Qdrant hybrid and reranked | 92.6% | 98.5% | 98.5% | 764.96 |
+
+Full retrieval increased top-five hits from 65 to 67 of 68 sourced questions in this separate experiment. Hybrid alone improved top-one hits from 45 to 58 of 68 relative to structured dense search. The [stress CSV](evals/results/stress-retrieval.csv) records the retrieved source identities. This controlled test measures near-duplicate source disambiguation rather than generalization to unrelated policy collections.
+
 The isolated Chroma client occupied 108.8 MiB RSS. The Qdrant client occupied 94.0 MiB RSS plus a separate Docker server observed at about 39 MiB during evaluation. The [benchmark guide](evals/README.md) explains what these numbers include. Set `RERANKER_MODEL` to an empty string to skip CPU reranking for a latency-sensitive test.
 
 ## Answer evaluation

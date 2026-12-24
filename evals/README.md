@@ -25,9 +25,12 @@ python -m evals.run --only retrieval --ids 1 18 23 40 52 --out data/smoke
 python -m evals.run --only answers --ids 8 22 43 63 68 --out data/smoke
 python -m evals.report data/eval/retrieval.csv data/eval/answers.csv
 python -m evals.memory
+python -m evals.scale --out data/stress
 docker stats --no-stream rag-eval-qdrant
 docker stop rag-eval-qdrant
 ```
+
+The supplemental scale test creates eight near-duplicate fictional policies with different company names and selected prices, prefixes each question with its intended company, and scores retrieval by both document and section. This experiment avoids the original four-window ceiling and must be compared within its own corpus.
 
 ## Alternative local checkpoint
 

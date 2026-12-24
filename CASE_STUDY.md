@@ -42,6 +42,8 @@ A correct source ranked first on 37 of 68 labeled questions with the original fo
 
 The [timing table](README.md#retrieval-benchmark) shows that reranking cost more than a second on this CPU for just two extra first-place hits over hybrid retrieval. Chroma and Qdrant returned identical reranked hit rates because all 13 structured chunks fit into the candidate pool.
 
+A second experiment expanded the index to 117 structured chunks by introducing eight similar fictional policy documents and prefixing the original questions with the target company. The correct company and section were required for a hit. Original windows achieved 95.6% top-five hits and the hybrid reranked pipeline achieved 98.5%. Structured dense search reached 94.1%, compared with 97.1% for hybrid search alone. The experiment exposes source selection under competition from similar documents. See the [stress-test CSV](evals/results/stress-retrieval.csv).
+
 ### Answer quality
 
 See the [scoring method](evals/README.md#how-the-metrics-work). Each mode stops at a different point in the same measured trace. The CSVs retain the actual model text and source IDs. First-token times describe provisional drafts. Full-mode refusals count against correctness on answerable questions. Citation and entailment averages exclude refused answers and questions without a supporting source.

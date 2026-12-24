@@ -42,7 +42,8 @@ def windows(text, size, overlap):
 
 
 def found(chunks):
-    return {s for c in chunks for s in c['metadata']['section_id'].split()}
+    return {section for chunk in chunks if chunk['metadata'].get('document_id') == DOC
+            for section in chunk['metadata']['section_id'].split()}
 
 
 def benchmark(cases, searches):
@@ -57,8 +58,9 @@ def benchmark(cases, searches):
                        hit1=int(bool(found(chunks[:1]) & gold)) if gold else '',
                        hit5=int(bool(ids & gold)) if gold else '',
                        coverage=len(ids & gold) / len(gold) if gold else '',
-                       retrieved=" ".join(c['metadata']['section_id'] or str(c['metadata']['chunk_index'])
-                                          for c in chunks))
+                       retrieved=" ".join(
+                           ("" if c['metadata']['document_id'] == DOC else c['metadata']['document_id'] + ":")
+                           + (c['metadata']['section_id'] or str(c['metadata']['chunk_index'])) for c in chunks))
 
 
 def answers(cases, retriever, model, nli, think=False):

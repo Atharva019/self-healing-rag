@@ -90,3 +90,10 @@ def test_failed_model_case_is_recorded_without_aborting_benchmark(monkeypatch):
     case = {"id": "1", "question": "Price?", "sections": "PLAN-01", "defer": "0"}
     rows = list(run.answers([case, case], Search(), "unused", None))
     assert len(rows) == 8 and all(row["error"] == 1 and row["correct"] == 0 for row in rows)
+
+
+def test_retrieval_hit_requires_matching_document():
+    from evals.run import found
+
+    assert found([{"metadata": {"document_id": "aster", "section_id": "PLAN-01"}}]) == set()
+    assert found([{"metadata": {"document_id": "policy", "section_id": "PLAN-01"}}]) == {"PLAN-01"}

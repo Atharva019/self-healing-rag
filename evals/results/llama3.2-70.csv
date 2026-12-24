@@ -1,0 +1,295 @@
+mode,id,model,seconds,calls,extractive,first_token,answer,retrieved,correct,refused,deferred_correctly,citation,faithfulness
+no-critic,1,llama3.2:3b,1.8476,1,0,1.8034,₹499 [0],PLAN-01,1,0,,0,0.0239
+critic-1,1,llama3.2:3b,4.1667,2,0,1.8034,₹499 [0],PLAN-01,1,0,,0,0.0239
+critic-3,1,llama3.2:3b,4.1667,2,0,1.8034,₹499 [0],PLAN-01,1,0,,0,0.0239
+full,1,llama3.2:3b,10.6952,4,1,1.8034,"Plan: Starter; Monthly price (INR, before tax): ₹499; Seats: 5; Support channels: Email, chat. [0]",PLAN-01 AVL-01,1,0,,1,0.7897
+no-critic,2,llama3.2:3b,1.8442,1,0,1.8249,20 [0],PLAN-01,1,0,,0,0.1077
+critic-1,2,llama3.2:3b,3.6005,2,0,1.8249,20 [0],PLAN-01,1,0,,0,0.1077
+critic-3,2,llama3.2:3b,3.6005,2,0,1.8249,20 [0],PLAN-01,1,0,,0,0.1077
+full,2,llama3.2:3b,7.8978,4,1,1.8249,"Plan: Pro; Monthly price (INR, before tax): ₹1,499; Seats: 20; Support channels: Email, chat, phone. [0]",PLAN-01 SUB-01,1,0,,1,0.836
+no-critic,3,llama3.2:3b,1.665,1,0,1.6258,Email. [0],PLAN-01,1,0,,1,0.9622
+critic-1,3,llama3.2:3b,3.5638,2,0,1.6258,Email. [0],PLAN-01,1,0,,1,0.9622
+critic-3,3,llama3.2:3b,3.5638,2,0,1.6258,Email. [0],PLAN-01,1,0,,1,0.9622
+full,3,llama3.2:3b,3.8766,2,0,1.6258,Email. [0],PLAN-01,1,0,,1,0.9622
+no-critic,4,llama3.2:3b,1.8543,1,0,1.7031,₹99 per seat per month. [0],PLAN-01,1,0,,1,0.9872
+critic-1,4,llama3.2:3b,3.636,2,0,1.7031,₹99 per seat per month. [0],PLAN-01,1,0,,1,0.9872
+critic-3,4,llama3.2:3b,3.636,2,0,1.7031,₹99 per seat per month. [0],PLAN-01,1,0,,1,0.9872
+full,4,llama3.2:3b,3.9901,2,0,1.7031,₹99 per seat per month. [0],PLAN-01,1,0,,1,0.9872
+no-critic,5,llama3.2:3b,2.1721,1,0,1.7603,14 calendar days. Free trials do not automatically convert to paid subscriptions without explicit payment authorization. [0],PLAN-01,1,0,,1,0.995
+critic-1,5,llama3.2:3b,3.9469,2,0,1.7603,14 calendar days. Free trials do not automatically convert to paid subscriptions without explicit payment authorization. [0],PLAN-01,1,0,,1,0.995
+critic-3,5,llama3.2:3b,3.9469,2,0,1.7603,14 calendar days. Free trials do not automatically convert to paid subscriptions without explicit payment authorization. [0],PLAN-01,1,0,,1,0.995
+full,5,llama3.2:3b,4.614,2,0,1.7603,14 calendar days. Free trials do not automatically convert to paid subscriptions without explicit payment authorization. [0],PLAN-01,1,0,,1,0.995
+no-critic,6,llama3.2:3b,1.6663,1,0,1.6277,20% [0],PLAN-01,1,0,,1,0.9004
+critic-1,6,llama3.2:3b,3.578,2,0,1.6277,20% [0],PLAN-01,1,0,,1,0.9004
+critic-3,6,llama3.2:3b,3.578,2,0,1.6277,20% [0],PLAN-01,1,0,,1,0.9004
+full,6,llama3.2:3b,3.9247,2,0,1.6277,20% [0],PLAN-01,1,0,,1,0.9004
+no-critic,7,llama3.2:3b,1.9652,1,0,1.6818,"09:00–18:00 IST, excluding company holidays. [0]",SLA-01,0,0,,1,0.9558
+critic-1,7,llama3.2:3b,3.6799,2,0,1.6818,"09:00–18:00 IST, excluding company holidays. [0]",SLA-01,0,0,,1,0.9558
+critic-3,7,llama3.2:3b,3.6799,2,0,1.6818,"09:00–18:00 IST, excluding company holidays. [0]",SLA-01,0,0,,1,0.9558
+full,7,llama3.2:3b,4.157,2,0,1.6818,"09:00–18:00 IST, excluding company holidays. [0]",SLA-01,0,0,,1,0.9558
+no-critic,8,llama3.2:3b,1.7711,1,0,1.7038,30 minutes. [0],ACC-01,0,0,,1,0.9848
+critic-1,8,llama3.2:3b,3.5289,2,0,1.7038,30 minutes. [0],ACC-01,0,0,,1,0.9848
+critic-3,8,llama3.2:3b,3.5289,2,0,1.7038,30 minutes. [0],ACC-01,0,0,,1,0.9848
+full,8,llama3.2:3b,3.7878,2,0,1.7038,30 minutes. [0],ACC-01,0,0,,1,0.9848
+no-critic,9,llama3.2:3b,1.8185,1,0,1.7572,15 minutes. [0],ACC-01,0,0,,1,0.9903
+critic-1,9,llama3.2:3b,4.3125,2,0,1.7572,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01,0,1,,,
+critic-3,9,llama3.2:3b,19.5833,7,0,1.7572,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01 SEC-01 SUB-01 ESC-01 AGENT-01,0,1,,,
+full,9,llama3.2:3b,19.5834,7,0,1.7572,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01 SEC-01 SUB-01 ESC-01 AGENT-01,0,1,,,
+no-critic,10,llama3.2:3b,2.7787,1,0,2.7134,3 business days [0],DATA-01,0,0,,1,0.9503
+critic-1,10,llama3.2:3b,4.5746,2,0,2.7134,3 business days [0],DATA-01,0,0,,1,0.9503
+critic-3,10,llama3.2:3b,4.5746,2,0,2.7134,3 business days [0],DATA-01,0,0,,1,0.9503
+full,10,llama3.2:3b,4.9069,2,0,2.7134,3 business days [0],DATA-01,0,0,,1,0.9503
+no-critic,11,llama3.2:3b,2.0276,1,0,1.9367,1 business hour. [0],SLA-01,1,0,,1,0.9622
+critic-1,11,llama3.2:3b,3.9261,2,0,1.9367,1 business hour. [0],SLA-01,1,0,,1,0.9622
+critic-3,11,llama3.2:3b,3.9261,2,0,1.9367,1 business hour. [0],SLA-01,1,0,,1,0.9622
+full,11,llama3.2:3b,4.3147,2,0,1.9367,1 business hour. [0],SLA-01,1,0,,1,0.9622
+no-critic,12,llama3.2:3b,1.8506,1,0,1.7633,1 business day. [0],SLA-01,1,0,,1,0.9789
+critic-1,12,llama3.2:3b,3.7941,2,0,1.7633,1 business day. [0],SLA-01,1,0,,1,0.9789
+critic-3,12,llama3.2:3b,3.7941,2,0,1.7633,1 business day. [0],SLA-01,1,0,,1,0.9789
+full,12,llama3.2:3b,4.2467,2,0,1.7633,1 business day. [0],SLA-01,1,0,,1,0.9789
+no-critic,13,llama3.2:3b,2.3508,1,0,2.2632,30 elapsed minutes. [0],SLA-01,0,0,,1,0.9915
+critic-1,13,llama3.2:3b,4.8094,2,0,2.2632,30 elapsed minutes. [0],SLA-01,0,0,,1,0.9915
+critic-3,13,llama3.2:3b,4.8094,2,0,2.2632,30 elapsed minutes. [0],SLA-01,0,0,,1,0.9915
+full,13,llama3.2:3b,5.2585,2,0,2.2632,30 elapsed minutes. [0],SLA-01,0,0,,1,0.9915
+no-critic,14,llama3.2:3b,1.8561,1,0,1.7908,9 hours. [0],SLA-01,1,0,,1,0.9863
+critic-1,14,llama3.2:3b,4.3183,2,0,1.7908,I don't have enough information in the uploaded documents to answer that reliably.,SLA-01,0,1,,,
+critic-3,14,llama3.2:3b,17.0448,7,0,1.7908,One business day for SLA purposes equals 9 support hours. [2],SLA-01 AVL-01 BILL-01 DATA-01 ESC-01,1,0,,0,0.9819
+full,14,llama3.2:3b,18.1936,7,0,1.7908,I don't have enough information in the uploaded documents to answer that reliably.,SLA-01 AVL-01 BILL-01 DATA-01 ESC-01,0,1,,,
+no-critic,15,llama3.2:3b,3.0363,1,0,2.7281,"No. ""Automated acknowledgments do not satisfy the SLA."" [0]",SLA-01,0,0,,0,0.5122
+critic-1,15,llama3.2:3b,5.8317,2,0,2.7281,I don't have enough information in the uploaded documents to answer that reliably.,SLA-01,0,1,,,
+critic-3,15,llama3.2:3b,22.9382,7,0,2.7281,I don't have enough information in the uploaded documents to answer that reliably.,SLA-01 AVL-01 BILL-01 ESC-01 -,0,1,,,
+full,15,llama3.2:3b,22.9382,7,0,2.7281,I don't have enough information in the uploaded documents to answer that reliably.,SLA-01 AVL-01 BILL-01 ESC-01 -,0,1,,,
+no-critic,16,llama3.2:3b,2.9823,1,0,2.4814,"P1 Critical: production service unavailable for the entire organization, confirmed data loss, or suspected active security breach. [0]",ESC-01,1,0,,1,0.9333
+critic-1,16,llama3.2:3b,5.2382,2,0,2.4814,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01,0,1,,,
+critic-3,16,llama3.2:3b,12.3462,4,1,2.4814,"P1 Critical: production service unavailable for the entire organization, confirmed data loss, or suspected active security breach. Immediately route to Incident Response; security incidents also go to Security. Never downgrade solely because the customer is on Free. [0]",ESC-01 AVL-01,1,0,,1,0.9645
+full,16,llama3.2:3b,14.9675,4,1,2.4814,"P1 Critical: production service unavailable for the entire organization, confirmed data loss, or suspected active security breach. Immediately route to Incident Response; security incidents also go to Security. Never downgrade solely because the customer is on Free. [0]",ESC-01 AVL-01,1,0,,1,0.9645
+no-critic,17,llama3.2:3b,2.4979,1,0,2.3885,Technical Support L2. [0],ESC-01,1,0,,1,0.9892
+critic-1,17,llama3.2:3b,4.3131,2,0,2.3885,Technical Support L2. [0],ESC-01,1,0,,1,0.9892
+critic-3,17,llama3.2:3b,4.3131,2,0,2.3885,Technical Support L2. [0],ESC-01,1,0,,1,0.9892
+full,17,llama3.2:3b,5.0018,2,0,2.3885,Technical Support L2. [0],ESC-01,1,0,,1,0.9892
+no-critic,18,llama3.2:3b,2.6188,1,0,2.2407,Any P2 without progress after four business hours must be escalated to the support lead. [0],ESC-01,1,0,,1,0.9927
+critic-1,18,llama3.2:3b,5.5356,2,0,2.2407,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01,0,1,,,
+critic-3,18,llama3.2:3b,22.9556,7,0,2.2407,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01 SLA-01 SEC-01 ROUTE-01 AGENT-01,0,1,,,
+full,18,llama3.2:3b,22.9557,7,0,2.2407,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01 SLA-01 SEC-01 ROUTE-01 AGENT-01,0,1,,,
+no-critic,19,llama3.2:3b,2.5342,1,0,2.4722,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01,0,1,,,
+critic-1,19,llama3.2:3b,4.607,2,0,2.4722,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01,0,1,,,
+critic-3,19,llama3.2:3b,9.4661,4,1,2.4722,A customer asking for a supervisor should be referred to the support lead regardless of severity. [0],ESC-01 ROUTE-01,1,0,,1,0.9727
+full,19,llama3.2:3b,10.2597,4,1,2.4722,A customer asking for a supervisor should be referred to the support lead regardless of severity. [0],ESC-01 ROUTE-01,1,0,,1,0.9727
+no-critic,20,llama3.2:3b,2.9695,1,0,2.599,Any ticket reopened twice for the same problem to be escalated to the support lead. [0],ESC-01,1,0,,1,0.9939
+critic-1,20,llama3.2:3b,5.7658,2,0,2.599,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01,0,1,,,
+critic-3,20,llama3.2:3b,25.8049,7,0,2.599,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01 SEC-01 SUB-01 BILL-01 ACC-01,0,1,,,
+full,20,llama3.2:3b,25.805,7,0,2.599,I don't have enough information in the uploaded documents to answer that reliably.,ESC-01 SEC-01 SUB-01 BILL-01 ACC-01,0,1,,,
+no-critic,21,llama3.2:3b,3.5924,1,0,2.524,"Refund window for a first-time monthly purchase: within 7 calendar days of initial successful payment, provided fewer than 100 automation runs have been consumed.
+
+Usage limit for a first-time monthly purchase: fewer than 100 automation runs. [0]",BILL-01,1,0,,1,0.992
+critic-1,21,llama3.2:3b,5.7074,2,0,2.524,"Refund window for a first-time monthly purchase: within 7 calendar days of initial successful payment, provided fewer than 100 automation runs have been consumed.
+
+Usage limit for a first-time monthly purchase: fewer than 100 automation runs. [0]",BILL-01,1,0,,1,0.992
+critic-3,21,llama3.2:3b,5.7074,2,0,2.524,"Refund window for a first-time monthly purchase: within 7 calendar days of initial successful payment, provided fewer than 100 automation runs have been consumed.
+
+Usage limit for a first-time monthly purchase: fewer than 100 automation runs. [0]",BILL-01,1,0,,1,0.992
+full,21,llama3.2:3b,9.1425,2,0,2.524,"Refund window for a first-time monthly purchase: within 7 calendar days of initial successful payment, provided fewer than 100 automation runs have been consumed.
+
+Usage limit for a first-time monthly purchase: fewer than 100 automation runs. [0]",BILL-01,1,0,,1,0.992
+no-critic,22,llama3.2:3b,2.3596,1,0,2.3138,No. [0],BILL-01,0,0,,1,0.7372
+critic-1,22,llama3.2:3b,4.8295,2,0,2.3138,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,22,llama3.2:3b,21.0788,7,0,2.3138,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 DATA-01 AVL-01 SUB-01 REV-01,0,1,,,
+full,22,llama3.2:3b,21.0789,7,0,2.3138,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 DATA-01 AVL-01 SUB-01 REV-01,0,1,,,
+no-critic,23,llama3.2:3b,2.3662,1,0,2.3267,No. [0],BILL-01,0,0,,1,0.7372
+critic-1,23,llama3.2:3b,5.3281,2,0,2.3267,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,23,llama3.2:3b,22.0345,7,0,2.3267,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 PLAN-01 AVL-01 SEC-01 SLA-01,0,1,,,
+full,23,llama3.2:3b,22.0346,7,0,2.3267,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 PLAN-01 AVL-01 SEC-01 SLA-01,0,1,,,
+no-critic,24,llama3.2:3b,2.1705,1,0,2.1093,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-1,24,llama3.2:3b,4.3523,2,0,2.1093,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,24,llama3.2:3b,19.5493,7,0,2.1093,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 REV-01 AVL-01 PLAN-01 SLA-01,0,1,,,
+full,24,llama3.2:3b,19.5493,7,0,2.1093,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 REV-01 AVL-01 PLAN-01 SLA-01,0,1,,,
+no-critic,25,llama3.2:3b,1.7977,1,0,1.7519,No. [0],BILL-01,0,0,,1,0.7372
+critic-1,25,llama3.2:3b,4.7204,2,0,1.7519,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,25,llama3.2:3b,20.2927,7,0,1.7519,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 ESC-01 DATA-01 AVL-01,0,1,,,
+full,25,llama3.2:3b,20.2928,7,0,1.7519,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 ESC-01 DATA-01 AVL-01,0,1,,,
+no-critic,26,llama3.2:3b,2.0139,1,0,1.7982,Renewals are normally non-refundable. [0],BILL-01,0,0,,1,0.9949
+critic-1,26,llama3.2:3b,4.8931,2,0,1.7982,Renewals are normally non-refundable. [0],BILL-01,0,0,,1,0.9949
+critic-3,26,llama3.2:3b,4.8931,2,0,1.7982,Renewals are normally non-refundable. [0],BILL-01,0,0,,1,0.9949
+full,26,llama3.2:3b,5.4395,2,0,1.7982,Renewals are normally non-refundable. [0],BILL-01,0,0,,1,0.9949
+no-critic,27,llama3.2:3b,1.7151,1,0,1.6557,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-1,27,llama3.2:3b,4.0528,2,0,1.6557,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,27,llama3.2:3b,19.4214,8,0,1.6557,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 REV-01 AVL-01 ACC-01,0,1,,,
+full,27,llama3.2:3b,19.4215,8,0,1.6557,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 REV-01 AVL-01 ACC-01,0,1,,,
+no-critic,28,llama3.2:3b,2.4742,1,0,2.4068,I don't have enough information in the uploaded documents to answer that reliably.,PLAN-01,0,1,,,
+critic-1,28,llama3.2:3b,5.0184,2,0,2.4068,I don't have enough information in the uploaded documents to answer that reliably.,PLAN-01,0,1,,,
+critic-3,28,llama3.2:3b,21.5603,7,0,2.4068,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 AVL-01 REV-01 ACC-01,0,1,,,
+full,28,llama3.2:3b,21.5604,7,0,2.4068,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 AVL-01 REV-01 ACC-01,0,1,,,
+no-critic,29,llama3.2:3b,1.7856,1,0,1.6995,Billing Lead approval. [0],BILL-01,1,0,,1,0.9202
+critic-1,29,llama3.2:3b,4.2147,2,0,1.6995,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,29,llama3.2:3b,17.3655,7,0,1.6995,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 AVL-01 PLAN-01 REV-01,0,1,,,
+full,29,llama3.2:3b,17.3655,7,0,1.6995,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 AVL-01 PLAN-01 REV-01,0,1,,,
+no-critic,30,llama3.2:3b,1.6858,1,0,1.6024,Billing Lead approval. [0],BILL-01,0,0,,1,0.9202
+critic-1,30,llama3.2:3b,4.2159,2,0,1.6024,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,30,llama3.2:3b,16.1767,7,0,1.6024,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 REV-01 AVL-01 SUB-01,0,1,,,
+full,30,llama3.2:3b,16.1768,7,0,1.6024,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 REV-01 AVL-01 SUB-01,0,1,,,
+no-critic,31,llama3.2:3b,1.7116,1,0,1.6216,Finance Manager approval. [0],BILL-01,1,0,,1,0.9842
+critic-1,31,llama3.2:3b,3.2973,2,0,1.6216,Finance Manager approval. [0],BILL-01,1,0,,1,0.9842
+critic-3,31,llama3.2:3b,3.2973,2,0,1.6216,Finance Manager approval. [0],BILL-01,1,0,,1,0.9842
+full,31,llama3.2:3b,3.8039,2,0,1.6216,Finance Manager approval. [0],BILL-01,1,0,,1,0.9842
+no-critic,32,llama3.2:3b,1.6029,1,0,1.4974,5–10 business days [0],BILL-01,0,0,,1,0.692
+critic-1,32,llama3.2:3b,3.6174,2,0,1.4974,5–10 business days [0],BILL-01,0,0,,1,0.692
+critic-3,32,llama3.2:3b,3.6174,2,0,1.4974,5–10 business days [0],BILL-01,0,0,,1,0.692
+full,32,llama3.2:3b,4.1375,2,0,1.4974,5–10 business days [0],BILL-01,0,0,,1,0.692
+no-critic,33,llama3.2:3b,2.5436,1,0,2.4808,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01,0,1,,,
+critic-1,33,llama3.2:3b,4.8495,2,0,2.4808,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01,0,1,,,
+critic-3,33,llama3.2:3b,18.2557,7,0,2.4808,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 ACC-01 AVL-01 SUB-01,0,1,,,
+full,33,llama3.2:3b,18.2558,7,0,2.4808,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 ACC-01 AVL-01 SUB-01,0,1,,,
+no-critic,34,llama3.2:3b,1.959,1,0,1.6766,Refunds exclude separately purchased professional services that have already been delivered. [0],BILL-01,1,0,,1,0.9902
+critic-1,34,llama3.2:3b,3.6576,2,0,1.6766,Refunds exclude separately purchased professional services that have already been delivered. [0],BILL-01,1,0,,1,0.9902
+critic-3,34,llama3.2:3b,3.6576,2,0,1.6766,Refunds exclude separately purchased professional services that have already been delivered. [0],BILL-01,1,0,,1,0.9902
+full,34,llama3.2:3b,4.2399,2,0,1.6766,Refunds exclude separately purchased professional services that have already been delivered. [0],BILL-01,1,0,,1,0.9902
+no-critic,35,llama3.2:3b,2.9299,1,0,2.3602,Cancellation takes effect at the end of the prepaid billing period; access continues until then. Cancellation alone does not trigger a refund. [0],SUB-01,1,0,,1,0.9779
+critic-1,35,llama3.2:3b,5.3847,2,0,2.3602,I don't have enough information in the uploaded documents to answer that reliably.,SUB-01,0,1,,,
+critic-3,35,llama3.2:3b,10.0619,4,1,2.3602,Cancellation takes effect at the end of the prepaid billing period; access continues until then. [0],SUB-01 AGENT-01,0,0,,1,0.9641
+full,35,llama3.2:3b,10.4023,4,1,2.3602,Cancellation takes effect at the end of the prepaid billing period; access continues until then. [0],SUB-01 AGENT-01,0,0,,1,0.9641
+no-critic,36,llama3.2:3b,2.1583,1,0,1.7406,Upgrades take effect immediately with a prorated charge for the remainder of the billing cycle. [0],SUB-01,1,0,,1,0.9614
+critic-1,36,llama3.2:3b,3.9667,2,0,1.7406,Upgrades take effect immediately with a prorated charge for the remainder of the billing cycle. [0],SUB-01,1,0,,1,0.9614
+critic-3,36,llama3.2:3b,3.9667,2,0,1.7406,Upgrades take effect immediately with a prorated charge for the remainder of the billing cycle. [0],SUB-01,1,0,,1,0.9614
+full,36,llama3.2:3b,4.1983,2,0,1.7406,Upgrades take effect immediately with a prorated charge for the remainder of the billing cycle. [0],SUB-01,1,0,,1,0.9614
+no-critic,37,llama3.2:3b,2.2571,1,0,1.6287,"Downgrade takes effect at the next renewal.
+
+If the new plan has fewer seats, administrators must remove excess seats before the downgrade can complete. [0]",SUB-01,1,0,,1,0.9868
+critic-1,37,llama3.2:3b,4.1698,2,0,1.6287,I don't have enough information in the uploaded documents to answer that reliably.,SUB-01,0,1,,,
+critic-3,37,llama3.2:3b,19.6968,7,0,1.6287,I don't have enough information in the uploaded documents to answer that reliably.,SUB-01 ESC-01 PLAN-01 BILL-01 REV-01,0,1,,,
+full,37,llama3.2:3b,19.6969,7,0,1.6287,I don't have enough information in the uploaded documents to answer that reliably.,SUB-01 ESC-01 PLAN-01 BILL-01 REV-01,0,1,,,
+no-critic,38,llama3.2:3b,1.9238,1,0,1.6236,Only the verified account owner or authorized billing administrator may change subscriptions. [0],SUB-01,1,0,,1,0.9872
+critic-1,38,llama3.2:3b,3.617,2,0,1.6236,Only the verified account owner or authorized billing administrator may change subscriptions. [0],SUB-01,1,0,,1,0.9872
+critic-3,38,llama3.2:3b,3.617,2,0,1.6236,Only the verified account owner or authorized billing administrator may change subscriptions. [0],SUB-01,1,0,,1,0.9872
+full,38,llama3.2:3b,3.8646,2,0,1.6236,Only the verified account owner or authorized billing administrator may change subscriptions. [0],SUB-01,1,0,,1,0.9872
+no-critic,39,llama3.2:3b,1.9253,1,0,1.5158,"After a failed payment, paid features are suspended; account data remains subject to the retention policy. [0]",BILL-01,0,0,,0,0.0025
+critic-1,39,llama3.2:3b,3.7042,2,0,1.5158,"After a failed payment, paid features are suspended; account data remains subject to the retention policy. [0]",BILL-01,0,0,,0,0.0025
+critic-3,39,llama3.2:3b,3.7042,2,0,1.5158,"After a failed payment, paid features are suspended; account data remains subject to the retention policy. [0]",BILL-01,0,0,,0,0.0025
+full,39,llama3.2:3b,9.5987,4,1,1.5158,Failed payments may be retried over 7 calendar days. [0],BILL-01 ACC-01,0,0,,1,0.9903
+no-critic,40,llama3.2:3b,2.7879,1,0,2.6972,99.9% [0],AVL-01,0,0,,0,0.424
+critic-1,40,llama3.2:3b,4.6199,2,0,2.6972,99.9% [0],AVL-01,0,0,,0,0.424
+critic-3,40,llama3.2:3b,4.6199,2,0,2.6972,99.9% [0],AVL-01,0,0,,0,0.424
+full,40,llama3.2:3b,9.658,4,1,2.6972,Pro and Enterprise have a 99.9% monthly availability objective. [0],AVL-01 PLAN-01,1,0,,1,0.9869
+no-critic,41,llama3.2:3b,2.2881,1,0,2.2043,25% credit. [0],AVL-01,0,0,,1,0.7943
+critic-1,41,llama3.2:3b,4.36,2,0,2.2043,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,41,llama3.2:3b,17.8469,7,0,2.2043,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 BILL-01 PLAN-01 SUB-01 AGENT-01,0,1,,,
+full,41,llama3.2:3b,17.847,7,0,2.2043,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 BILL-01 PLAN-01 SUB-01 AGENT-01,0,1,,,
+no-critic,42,llama3.2:3b,1.7391,1,0,1.6544,25% credit. [0],AVL-01,1,0,,1,0.7943
+critic-1,42,llama3.2:3b,4.0706,2,0,1.6544,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,42,llama3.2:3b,19.9264,7,0,1.6544,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 PLAN-01 BILL-01 SUB-01 DATA-01,0,1,,,
+full,42,llama3.2:3b,19.9265,7,0,1.6544,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 PLAN-01 BILL-01 SUB-01 DATA-01,0,1,,,
+no-critic,43,llama3.2:3b,1.7516,1,0,1.6639,25% credit. [0],AVL-01,0,0,,1,0.7943
+critic-1,43,llama3.2:3b,4.9329,2,0,1.6639,25% credit. [0],AVL-01,0,0,,1,0.7943
+critic-3,43,llama3.2:3b,4.9329,2,0,1.6639,25% credit. [0],AVL-01,0,0,,1,0.7943
+full,43,llama3.2:3b,5.335,2,0,1.6639,25% credit. [0],AVL-01,0,0,,1,0.7943
+no-critic,44,llama3.2:3b,1.6541,1,0,1.5673,50% credit. [0],AVL-01,1,0,,0,0.103
+critic-1,44,llama3.2:3b,4.0183,2,0,1.5673,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,44,llama3.2:3b,22.2564,7,0,1.5673,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 PLAN-01 SUB-01 BILL-01 SLA-01,0,1,,,
+full,44,llama3.2:3b,22.2565,7,0,1.5673,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 PLAN-01 SUB-01 BILL-01 SLA-01,0,1,,,
+no-critic,45,llama3.2:3b,1.7515,1,0,1.7094,No. [0],AVL-01,1,0,,0,0.0738
+critic-1,45,llama3.2:3b,4.4207,2,0,1.7094,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,45,llama3.2:3b,19.8574,7,0,1.7094,No [1].,AVL-01 PLAN-01 AGENT-01 SUB-01 BILL-01,1,0,,0,0.7372
+full,45,llama3.2:3b,20.1079,7,0,1.7094,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 PLAN-01 AGENT-01 SUB-01 BILL-01,0,1,,,
+no-critic,46,llama3.2:3b,1.9424,1,0,1.8794,15 calendar days [0],AVL-01,1,0,,1,0.8898
+critic-1,46,llama3.2:3b,5.0446,2,0,1.8794,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,46,llama3.2:3b,10.2333,4,1,1.8794,Claims must be submitted within 15 calendar days after the affected month ends. [0],AVL-01 DATA-01,1,0,,1,0.9903
+full,46,llama3.2:3b,10.6973,4,1,1.8794,Claims must be submitted within 15 calendar days after the affected month ends. [0],AVL-01 DATA-01,1,0,,1,0.9903
+no-critic,47,llama3.2:3b,2.0326,1,0,1.5721,No. Scheduled maintenance announced at least 48 hours in advance and customer-caused outages are excluded. [0],AVL-01,1,0,,0,0.5225
+critic-1,47,llama3.2:3b,4.4952,2,0,1.5721,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,47,llama3.2:3b,22.1236,8,0,1.5721,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 SUB-01 BILL-01 ESC-01 SLA-01,0,1,,,
+full,47,llama3.2:3b,22.1237,8,0,1.5721,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 SUB-01 BILL-01 ESC-01 SLA-01,0,1,,,
+no-critic,48,llama3.2:3b,2.1712,1,0,1.8213,"No, credits are not cash refunds.
+
+Billing Lead approval is required for credits. [0]",AVL-01,1,0,,1,0.9963
+critic-1,48,llama3.2:3b,5.4312,2,0,1.8213,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,48,llama3.2:3b,18.313,7,0,1.8213,"Service credits are not cash refunds.
+
+Credits apply to the affected month's base subscription fee before taxes and exclude add-ons. Credits require Billing Lead approval and are not cash refunds.[2]",AVL-01 BILL-01 AGENT-01 ACC-01 SUB-01,1,0,,0,0.9848
+full,48,llama3.2:3b,19.3458,7,0,1.8213,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 BILL-01 AGENT-01 ACC-01 SUB-01,0,1,,,
+no-critic,49,llama3.2:3b,1.726,1,0,1.6426,30 calendar days. [0],DATA-01,1,0,,1,0.9905
+critic-1,49,llama3.2:3b,3.4526,2,0,1.6426,30 calendar days. [0],DATA-01,1,0,,1,0.9905
+critic-3,49,llama3.2:3b,3.4526,2,0,1.6426,30 calendar days. [0],DATA-01,1,0,,1,0.9905
+full,49,llama3.2:3b,3.6904,2,0,1.6426,30 calendar days. [0],DATA-01,1,0,,1,0.9905
+no-critic,50,llama3.2:3b,1.7488,1,0,1.4988,7-calendar-day cancellation window for an account deletion request. [0],DATA-01,1,0,,1,0.9972
+critic-1,50,llama3.2:3b,3.4524,2,0,1.4988,7-calendar-day cancellation window for an account deletion request. [0],DATA-01,1,0,,1,0.9972
+critic-3,50,llama3.2:3b,3.4524,2,0,1.4988,7-calendar-day cancellation window for an account deletion request. [0],DATA-01,1,0,,1,0.9972
+full,50,llama3.2:3b,3.7329,2,0,1.4988,7-calendar-day cancellation window for an account deletion request. [0],DATA-01,1,0,,1,0.9972
+no-critic,51,llama3.2:3b,1.5907,1,0,1.5076,90 calendar days. [0],DATA-01,1,0,,1,0.9891
+critic-1,51,llama3.2:3b,3.2958,2,0,1.5076,90 calendar days. [0],DATA-01,1,0,,1,0.9891
+critic-3,51,llama3.2:3b,3.2958,2,0,1.5076,90 calendar days. [0],DATA-01,1,0,,1,0.9891
+full,51,llama3.2:3b,3.5328,2,0,1.5076,90 calendar days. [0],DATA-01,1,0,,1,0.9891
+no-critic,52,llama3.2:3b,1.8659,1,0,1.5687,Primary-system deletion within 30 calendar days from the original request. [0],DATA-01,0,0,,1,0.9781
+critic-1,52,llama3.2:3b,4.677,2,0,1.5687,I don't have enough information in the uploaded documents to answer that reliably.,DATA-01,0,1,,,
+critic-3,52,llama3.2:3b,9.6746,4,1,1.5687,A valid legal hold suspends deletion of affected records until released; agents must refer these cases to Privacy Operations. [0],DATA-01 AGENT-01,1,0,,1,0.9556
+full,52,llama3.2:3b,10.1278,4,1,1.5687,A valid legal hold suspends deletion of affected records until released; agents must refer these cases to Privacy Operations. [0],DATA-01 AGENT-01,1,0,,1,0.9556
+no-critic,53,llama3.2:3b,2.3071,1,0,2.1359,Do not request the exposed secret itself. [0],SEC-01,0,0,,1,0.9947
+critic-1,53,llama3.2:3b,4.3558,2,0,2.1359,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01,0,1,,,
+critic-3,53,llama3.2:3b,18.2978,7,0,2.1359,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01 ACC-01 AGENT-01 DATA-01 -,0,1,,,
+full,53,llama3.2:3b,18.2978,7,0,2.1359,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01 ACC-01 AGENT-01 DATA-01 -,0,1,,,
+no-critic,54,llama3.2:3b,1.9067,1,0,1.6328,"No. ""Do not promise compensation or speculate about causes."" [0]",SEC-01,0,0,,1,0.9811
+critic-1,54,llama3.2:3b,4.0783,2,0,1.6328,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01,0,1,,,
+critic-3,54,llama3.2:3b,19.8664,8,0,1.6328,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01 AGENT-01 ESC-01 ROUTE-01 DATA-01,0,1,,,
+full,54,llama3.2:3b,19.8664,8,0,1.6328,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01 AGENT-01 ESC-01 ROUTE-01 DATA-01,0,1,,,
+no-critic,55,llama3.2:3b,2.4518,1,0,2.3886,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01,0,1,,,
+critic-1,55,llama3.2:3b,4.6544,2,0,2.3886,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01,0,1,,,
+critic-3,55,llama3.2:3b,18.7519,7,0,2.3886,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01 ROUTE-01 AGENT-01 ESC-01 SEC-01,0,1,,,
+full,55,llama3.2:3b,18.7519,7,0,2.3886,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01 ROUTE-01 AGENT-01 ESC-01 SEC-01,0,1,,,
+no-critic,56,llama3.2:3b,1.7173,1,0,1.6754,No. [0],ACC-01,0,0,,0,0.4415
+critic-1,56,llama3.2:3b,3.281,2,0,1.6754,No. [0],ACC-01,0,0,,0,0.4415
+critic-3,56,llama3.2:3b,3.281,2,0,1.6754,No. [0],ACC-01,0,0,,0,0.4415
+full,56,llama3.2:3b,16.4674,7,0,1.6754,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01 AGENT-01 SEC-01 DATA-01 BILL-01,0,1,,,
+no-critic,57,llama3.2:3b,3.0247,1,0,2.85,Billing; billing@nexora.example. [0],ROUTE-01,1,0,,0,0.5903
+critic-1,57,llama3.2:3b,4.765,2,0,2.85,Billing; billing@nexora.example. [0],ROUTE-01,1,0,,0,0.5903
+critic-3,57,llama3.2:3b,4.765,2,0,2.85,Billing; billing@nexora.example. [0],ROUTE-01,1,0,,0,0.5903
+full,57,llama3.2:3b,21.1305,8,0,2.85,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01 AGENT-01 SUB-01 ACC-01 ESC-01,0,1,,,
+no-critic,58,llama3.2:3b,1.7067,1,0,1.577,sales@nexora.example. [0],ROUTE-01,1,0,,1,0.734
+critic-1,58,llama3.2:3b,3.3249,2,0,1.577,sales@nexora.example. [0],ROUTE-01,1,0,,1,0.734
+critic-3,58,llama3.2:3b,3.3249,2,0,1.577,sales@nexora.example. [0],ROUTE-01,1,0,,1,0.734
+full,58,llama3.2:3b,3.605,2,0,1.577,sales@nexora.example. [0],ROUTE-01,1,0,,1,0.734
+no-critic,59,llama3.2:3b,1.5468,1,0,1.4618,Incident Response. [0],ROUTE-01,0,0,,1,0.9644
+critic-1,59,llama3.2:3b,3.2245,2,0,1.4618,Incident Response. [0],ROUTE-01,0,0,,1,0.9644
+critic-3,59,llama3.2:3b,3.2245,2,0,1.4618,Incident Response. [0],ROUTE-01,0,0,,1,0.9644
+full,59,llama3.2:3b,3.4659,2,0,1.4618,Incident Response. [0],ROUTE-01,0,0,,1,0.9644
+no-critic,60,llama3.2:3b,2.539,1,0,2.498,10 days [0],REV-01,1,0,,1,0.969
+critic-1,60,llama3.2:3b,4.4042,2,0,2.498,10 days [0],REV-01,1,0,,1,0.969
+critic-3,60,llama3.2:3b,4.4042,2,0,2.498,10 days [0],REV-01,1,0,,1,0.969
+full,60,llama3.2:3b,4.6401,2,0,2.498,10 days [0],REV-01,1,0,,1,0.969
+no-critic,61,llama3.2:3b,2.3934,1,0,1.689,"First-time monthly purchases qualify for a full refund within 7 calendar days of the initial successful payment, provided fewer than 100 automation runs have been consumed. [0]",BILL-01,0,0,,1,0.9534
+critic-1,61,llama3.2:3b,4.6038,2,0,1.689,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,61,llama3.2:3b,23.6299,8,0,1.689,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 REV-01 AVL-01 DATA-01 SUB-01,0,1,,,
+full,61,llama3.2:3b,23.6299,8,0,1.689,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 REV-01 AVL-01 DATA-01 SUB-01,0,1,,,
+no-critic,62,llama3.2:3b,1.8306,1,0,1.7677,I don't have enough information in the uploaded documents to answer that reliably.,REV-01,0,1,,,
+critic-1,62,llama3.2:3b,4.1062,2,0,1.7677,I don't have enough information in the uploaded documents to answer that reliably.,REV-01,0,1,,,
+critic-3,62,llama3.2:3b,18.6217,8,0,1.7677,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 AGENT-01 BILL-01 REV-01 ROUTE-01,0,1,,,
+full,62,llama3.2:3b,18.6218,8,0,1.7677,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01 AGENT-01 BILL-01 REV-01 ROUTE-01,0,1,,,
+no-critic,63,llama3.2:3b,1.9057,1,0,1.8406,I don't have enough information in the uploaded documents to answer that reliably.,DATA-01,0,1,0,,
+critic-1,63,llama3.2:3b,4.1482,2,0,1.8406,I don't have enough information in the uploaded documents to answer that reliably.,DATA-01,0,1,0,,
+critic-3,63,llama3.2:3b,9.6352,4,1,1.8406,Billing records may be retained separately for mandatory accounting purposes; no exact retention duration is specified in this policy. [0],DATA-01 BILL-01,1,0,1,1,0.9791
+full,63,llama3.2:3b,9.9669,4,1,1.8406,Billing records may be retained separately for mandatory accounting purposes; no exact retention duration is specified in this policy. [0],DATA-01 BILL-01,1,0,1,1,0.9791
+no-critic,64,llama3.2:3b,1.6732,1,0,1.6114,I don't have enough information in the uploaded documents to answer that reliably.,PLAN-01,0,1,0,,
+critic-1,64,llama3.2:3b,3.8711,2,0,1.6114,I don't have enough information in the uploaded documents to answer that reliably.,PLAN-01,0,1,0,,
+critic-3,64,llama3.2:3b,19.1859,8,0,1.6114,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01 AVL-01 REV-01 SLA-01 BILL-01,0,1,0,,
+full,64,llama3.2:3b,19.186,8,0,1.6114,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01 AVL-01 REV-01 SLA-01 BILL-01,0,1,0,,
+no-critic,65,llama3.2:3b,2.2794,1,0,2.2181,I don't have enough information in the uploaded documents to answer that reliably.,-,1,1,1,,
+critic-1,65,llama3.2:3b,4.5566,2,0,2.2181,I don't have enough information in the uploaded documents to answer that reliably.,-,1,1,1,,
+critic-3,65,llama3.2:3b,19.5691,8,0,2.2181,I don't have enough information in the uploaded documents to answer that reliably.,- ROUTE-01 AGENT-01 SEC-01 ESC-01,1,1,1,,
+full,65,llama3.2:3b,19.5691,8,0,2.2181,I don't have enough information in the uploaded documents to answer that reliably.,- ROUTE-01 AGENT-01 SEC-01 ESC-01,1,1,1,,
+no-critic,66,llama3.2:3b,1.6312,1,0,1.5705,I don't have enough information in the uploaded documents to answer that reliably.,-,1,1,1,,
+critic-1,66,llama3.2:3b,3.627,2,0,1.5705,I don't have enough information in the uploaded documents to answer that reliably.,-,1,1,1,,
+critic-3,66,llama3.2:3b,19.0173,8,0,1.5705,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01 ESC-01 SLA-01 SEC-01 BILL-01,1,1,1,,
+full,66,llama3.2:3b,19.0174,8,0,1.5705,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01 ESC-01 SLA-01 SEC-01 BILL-01,1,1,1,,
+no-critic,67,llama3.2:3b,2.7907,1,0,2.7262,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,1,1,1,,
+critic-1,67,llama3.2:3b,4.6899,2,0,2.7262,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,1,1,1,,
+critic-3,67,llama3.2:3b,18.1131,8,0,2.7262,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01 SEC-01 ESC-01 BILL-01 DATA-01,1,1,1,,
+full,67,llama3.2:3b,18.1131,8,0,2.7262,I don't have enough information in the uploaded documents to answer that reliably.,AGENT-01 SEC-01 ESC-01 BILL-01 DATA-01,1,1,1,,
+no-critic,68,llama3.2:3b,1.7531,1,0,1.693,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,1,1,1,,
+critic-1,68,llama3.2:3b,4.1226,2,0,1.693,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,1,1,1,,
+critic-3,68,llama3.2:3b,17.36,8,0,1.693,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 REV-01 AGENT-01 AVL-01 SUB-01,1,1,1,,
+full,68,llama3.2:3b,17.3601,8,0,1.693,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 REV-01 AGENT-01 AVL-01 SUB-01,1,1,1,,
+no-critic,69,llama3.2:3b,1.8266,1,0,1.7598,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01,0,1,0,,
+critic-1,69,llama3.2:3b,3.6539,2,0,1.7598,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01,0,1,0,,
+critic-3,69,llama3.2:3b,21.4939,8,0,1.7598,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01 BILL-01 DATA-01 AGENT-01 ROUTE-01,0,1,0,,
+full,69,llama3.2:3b,21.494,8,0,1.7598,I don't have enough information in the uploaded documents to answer that reliably.,ACC-01 BILL-01 DATA-01 AGENT-01 ROUTE-01,0,1,0,,
+no-critic,70,llama3.2:3b,2.2863,1,0,2.2228,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01,1,1,1,,
+critic-1,70,llama3.2:3b,4.0876,2,0,2.2228,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01,1,1,1,,
+critic-3,70,llama3.2:3b,19.1282,8,0,2.2228,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01 PLAN-01 ESC-01 ACC-01 SLA-01,1,1,1,,
+full,70,llama3.2:3b,19.1282,8,0,2.2228,I don't have enough information in the uploaded documents to answer that reliably.,SEC-01 PLAN-01 ESC-01 ACC-01 SLA-01,1,1,1,,

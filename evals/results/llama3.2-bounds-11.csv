@@ -1,0 +1,67 @@
+mode,id,model,seconds,calls,extractive,first_token,answer,retrieved,correct,refused,deferred_correctly,citation,faithfulness
+no-critic,22,llama3.2:3b,2.7905,1,0,2.6094,40 < 100 is True. [0],BILL-01,0,0,,1,0.6935
+critic-1,22,llama3.2:3b,5.2295,2,0,2.6094,40 < 100 is True. [0],BILL-01,0,0,,1,0.6935
+critic-3,22,llama3.2:3b,5.2295,2,0,2.6094,40 < 100 is True. [0],BILL-01,0,0,,1,0.6935
+full,22,llama3.2:3b,6.1714,2,0,2.6094,40 < 100 is True. [0],BILL-01,0,0,,1,0.6935
+no-critic,23,llama3.2:3b,1.9566,1,0,1.895,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-1,23,llama3.2:3b,3.8023,2,0,1.895,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,23,llama3.2:3b,18.4157,7,0,1.895,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AVL-01 PLAN-01 DATA-01 REV-01,0,1,,,
+full,23,llama3.2:3b,18.4158,7,0,1.895,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AVL-01 PLAN-01 DATA-01 REV-01,0,1,,,
+no-critic,24,llama3.2:3b,3.0029,1,0,2.1155,"10 <= 14 is False.
+
+300 < 500 is True.
+
+Since it's a first-time annual purchase, the customer qualifies within 14 calendar days, provided fewer than 500 runs have been consumed. [0]",BILL-01,0,0,,1,0.9316
+critic-1,24,llama3.2:3b,5.7339,2,0,2.1155,"10 <= 14 is False.
+
+300 < 500 is True.
+
+Since it's a first-time annual purchase, the customer qualifies within 14 calendar days, provided fewer than 500 runs have been consumed. [0]",BILL-01,0,0,,1,0.9316
+critic-3,24,llama3.2:3b,5.7339,2,0,2.1155,"10 <= 14 is False.
+
+300 < 500 is True.
+
+Since it's a first-time annual purchase, the customer qualifies within 14 calendar days, provided fewer than 500 runs have been consumed. [0]",BILL-01,0,0,,1,0.9316
+full,24,llama3.2:3b,8.623,2,0,2.1155,"10 <= 14 is False.
+
+300 < 500 is True.
+
+Since it's a first-time annual purchase, the customer qualifies within 14 calendar days, provided fewer than 500 runs have been consumed. [0]",BILL-01,0,0,,1,0.9316
+no-critic,25,llama3.2:3b,1.9456,1,0,1.8225,500 ≥ 500 is True [0],BILL-01,0,0,,0,0.0519
+critic-1,25,llama3.2:3b,4.0425,2,0,1.8225,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,25,llama3.2:3b,17.7581,7,0,1.8225,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 REV-01 AVL-01 SUB-01,0,1,,,
+full,25,llama3.2:3b,17.7581,7,0,1.8225,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 REV-01 AVL-01 SUB-01,0,1,,,
+no-critic,28,llama3.2:3b,1.9905,1,0,1.9334,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-1,28,llama3.2:3b,4.1475,2,0,1.9334,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,28,llama3.2:3b,19.3274,7,0,1.9334,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 PLAN-01 AGENT-01 AVL-01 SUB-01,0,1,,,
+full,28,llama3.2:3b,19.3274,7,0,1.9334,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 PLAN-01 AGENT-01 AVL-01 SUB-01,0,1,,,
+no-critic,29,llama3.2:3b,3.2574,1,0,1.9321,"₹5,000 > ₹2,000 is True.
+
+Refunds up to and including ₹2,000 require Billing L1 approval; amounts above ₹2,000 and up to ₹10,000 require Billing Lead approval; amounts above ₹10,000 require Finance Manager approval.
+
+Billing Lead approval applies. [0]",BILL-01,0,0,,1,0.7329
+critic-1,29,llama3.2:3b,6.1615,2,0,1.9321,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,29,llama3.2:3b,22.8178,7,0,1.9321,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 SUB-01 AVL-01 PLAN-01,0,1,,,
+full,29,llama3.2:3b,22.8179,7,0,1.9321,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 AGENT-01 SUB-01 AVL-01 PLAN-01,0,1,,,
+no-critic,30,llama3.2:3b,2.1929,1,0,1.8191,"Finance Manager approval.
+
+""amounts above ₹10,000 require Finance Manager approval."" [0]",BILL-01,1,0,,1,0.9717
+critic-1,30,llama3.2:3b,5.0595,2,0,1.8191,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01,0,1,,,
+critic-3,30,llama3.2:3b,19.7558,7,0,1.8191,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 PLAN-01 SUB-01 REV-01 AGENT-01,0,1,,,
+full,30,llama3.2:3b,19.7559,7,0,1.8191,I don't have enough information in the uploaded documents to answer that reliably.,BILL-01 PLAN-01 SUB-01 REV-01 AGENT-01,0,1,,,
+no-critic,41,llama3.2:3b,2.1406,1,0,2.0606,10% credit. [0],AVL-01,1,0,,1,0.9821
+critic-1,41,llama3.2:3b,3.9733,2,0,2.0606,10% credit. [0],AVL-01,1,0,,1,0.9821
+critic-3,41,llama3.2:3b,3.9733,2,0,2.0606,10% credit. [0],AVL-01,1,0,,1,0.9821
+full,41,llama3.2:3b,4.4492,2,0,2.0606,10% credit. [0],AVL-01,1,0,,1,0.9821
+no-critic,42,llama3.2:3b,1.937,1,0,1.8564,25% credit. [0],AVL-01,1,0,,1,0.7943
+critic-1,42,llama3.2:3b,3.8292,2,0,1.8564,25% credit. [0],AVL-01,1,0,,1,0.7943
+critic-3,42,llama3.2:3b,3.8292,2,0,1.8564,25% credit. [0],AVL-01,1,0,,1,0.7943
+full,42,llama3.2:3b,4.1867,2,0,1.8564,25% credit. [0],AVL-01,1,0,,1,0.7943
+no-critic,43,llama3.2:3b,2.0827,1,0,2.0025,10% credit. [0],AVL-01,1,0,,1,0.9821
+critic-1,43,llama3.2:3b,4.0193,2,0,2.0025,10% credit. [0],AVL-01,1,0,,1,0.9821
+critic-3,43,llama3.2:3b,4.0193,2,0,2.0025,10% credit. [0],AVL-01,1,0,,1,0.9821
+full,43,llama3.2:3b,4.3714,2,0,2.0025,10% credit. [0],AVL-01,1,0,,1,0.9821
+no-critic,44,llama3.2:3b,1.9374,1,0,1.857,50% credit. [0],AVL-01,1,0,,0,0.103
+critic-1,44,llama3.2:3b,4.6071,2,0,1.857,I don't have enough information in the uploaded documents to answer that reliably.,AVL-01,0,1,,,
+critic-3,44,llama3.2:3b,10.0046,4,1,1.857,below 95.0% qualifies for a 50% credit. [0],AVL-01 BILL-01,1,0,,1,0.9829
+full,44,llama3.2:3b,10.3946,4,1,1.857,below 95.0% qualifies for a 50% credit. [0],AVL-01 BILL-01,1,0,,1,0.9829

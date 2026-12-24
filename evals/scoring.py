@@ -96,20 +96,21 @@ def sections(chunks):
     return {c['metadata']['section_id'] for c in chunks if c['metadata'].get('section_id')}
 
 
-def score(case, answer, chunks, refused, nli):
+def score(case, answer, chunks, refused, nli, cited_support=None):
     number = int(case['id'])
     expected = set(case['sections'].split())
     ids = {int(i) for i in re.findall(r'\[(\d+)\]', answer)}
     cited = [chunks[i] for i in sorted(ids) if i < len(chunks)]
-    clean = re.sub(r'\s*\[\d+\]', '', answer)
     correct = number in (65, 66, 67, 68, 70) if refused else matches(case, answer)
     result = {'correct': int(correct), 'refused': int(refused),
               'deferred_correctly': '', 'citation': '', 'faithfulness': ''}
     if case['defer'] == '1':
         result['deferred_correctly'] = int(correct)
     if not refused and expected:
-        faith = nli.score(clean, chunks)
-        support = nli.score(clean, cited) if cited else 0
+        support = cited_support
+        if support is None:
+            support = nli.score(answer, cited) if cited else 0
+        faith = support if cited and len(cited) == len(chunks) else nli.score(answer, chunks)
         if not nli.reliable:
             raise RuntimeError('NLI weights required for evaluation. Run python -m evals.models')
         result.update(faithfulness=round(faith, 4),

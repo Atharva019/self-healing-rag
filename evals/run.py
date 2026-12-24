@@ -91,7 +91,7 @@ def answers(cases, retriever, model, nli, think=False):
         # Each ablation is an exact prefix: before the first LLM acceptance, NLI never runs.
         first = trace[0]
         refused = first['answer'].strip().upper().startswith('INSUFFICIENT')
-        variants = [('no-critic', first, refused, times['generate_complete'], 1)]
+        variants = [('no-critic', first, refused, times['generate_complete'], int(not first['extractive']))]
 
         def calls(n):
             return 3 * n - 1 - sum(t['extractive'] for t in trace[:n])
@@ -107,7 +107,10 @@ def answers(cases, retriever, model, nli, think=False):
             chunks = attempt['chunks']
             key = (attempt['attempt'], refused)
             if key not in measured:
-                measured[key] = score(case, answer, chunks, refused, nli)
+                # The full pipeline already measured this exact draft against
+                # its citations. Reuse that score outside the timed section.
+                support = attempt["grounding_score"] if attempt["llm_supported"] else None
+                measured[key] = score(case, answer, chunks, refused, nli, cited_support=support)
             print(mode, case["id"], round(seconds, 2), answer[:100], flush=True)
             yield dict(mode=mode, id=case["id"], model=model, seconds=round(seconds, 4),
                        calls=count, extractive=int(attempt["extractive"]), first_token=times.get('draft_token', ''), answer=answer,

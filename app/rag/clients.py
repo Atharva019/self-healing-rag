@@ -34,7 +34,9 @@ def evidence_text(text: str) -> str:
         elif headers and re.fullmatch(r"\s*\|[-: |]+\|\s*", line):
             continue
         elif headers and len(headers) == len(cells):
-            output.append("; ".join(f"{h}: {v}" for h, v in zip(headers, cells)) + ".")
+            entity = f"{headers[0].lower()} {cells[0]}"
+            output.extend(f"For {entity}, {header.lower()} is {value}."
+                          for header, value in zip(headers[1:], cells[1:]))
         else:
             output.append(line)
     return "\n".join(output)
@@ -79,11 +81,11 @@ def _generation_prompt(query: str, context: str) -> str:
     if "Numeric comparisons for this question:" in context:
         citation += " State the practical decision or responsible party. Use the computed comparisons, then explain the applicable rule in words."
     return f"""{_evidence(query, context)}
-Answer directly in complete sentences using only the evidence. You may summarize, compare, and combine facts.
+Answer directly in concise complete sentences using only the evidence. You may summarize, compare, and combine facts.
 Include every part of the question, relevant conditions, exceptions, exact numbers and units.
 For a yes/no question, state the decision and cite the rule that explains it. For a scenario, apply the rules to the stated facts, with any necessary conditions.
 If a request violates a rule, explain the restriction and any permitted next step. If the documents lack the answer, say INSUFFICIENT.
-{citation} Give only the answer."""
+{citation} Use a separate sentence for each distinct fact. For a short factual question, keep the answer under 75 words. Apply scenario facts without repeating them. Avoid commentary about where you found the answer. Give only the answer."""
 
 
 def _critique_prompt(query: str, answer: str, context: str) -> str:
@@ -339,11 +341,14 @@ class NLIValidator:
         # subject, restriction, or exception occurs in a neighboring sentence.
         premises = []
         for chunk in chunks:
-            for paragraph in re.split(r"\n\s*\n", evidence_text(chunk["text"])):
+            rendered = evidence_text(chunk["text"])
+            for paragraph in re.split(r"\n\s*\n", rendered):
                 sentences = [p for p in re.split(r"\n+|(?<=[.!?])\s+", paragraph) if p.strip()]
                 premises.extend(sentences)
                 if len(sentences) > 1:
                     premises.extend(" ".join(sentences[i:i + 2]) for i in range(len(sentences) - 1))
+            if 0 < len(rendered.split()) <= 300:
+                premises.append(rendered)
         if not premises:
             return 0.0
         try:

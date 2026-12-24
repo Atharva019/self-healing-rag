@@ -105,3 +105,18 @@ def rule_excerpt(question, chunk):
     if decision is False:
         return f"No, the given quantities fail at least one numerical limit under this rule. {rule} [0]"
     return f"{rule} [0]"
+
+
+def direct_rule(question, chunk):
+    """Only use an exact clause when its decision type matches the question."""
+    clause = chunk.get("matched_clause", "")
+    checks = chunk.get("comparisons", "")
+    if eligibility(question, chunk) is not None:
+        return rule_excerpt(question, chunk)
+    if ("₹:" in checks and re.search(r"\bwho\b.*\bapprov", question, re.I)
+            and re.search(r"\bapprov", clause, re.I)):
+        return rule_excerpt(question, chunk)
+    if ("%:" in checks and re.search(r"\bcredit\b", question, re.I)
+            and re.search(r"\d+(?:\.\d+)?\s*%\s+(?:service\s+)?credit\b", clause, re.I)):
+        return rule_excerpt(question, chunk)
+    return None

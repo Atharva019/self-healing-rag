@@ -142,7 +142,7 @@ def test_injection_and_delimiters():
     assert "GREEN" not in prompt and "Real evidence" in prompt
     assert "</context>" not in prompt and "<system>" not in prompt
     assert prompt.count("</document>") == 1
-    assert "Color: red" in evidence_text("|Item|Color|\n|--|--|\n|Pen|red|")
+    assert "For item Pen, color is red." in evidence_text("|Item|Color|\n|--|--|\n|Pen|red|")
 
 
 @pytest.mark.parametrize("backend", ["chroma", "qdrant"])

@@ -4,7 +4,7 @@ import re
 import time
 from typing import Any, Callable, TypedDict
 
-from .bounds import comparison, conflicts, rule_excerpt
+from .bounds import comparison, conflicts, direct_rule, rule_excerpt
 from .clients import evidence_text
 
 logger = logging.getLogger("self_healing_rag")
@@ -111,6 +111,8 @@ class CriticRAG:
         question = state["original_query"]
         if state.get("issue"):
             question += f"\nPrevious draft feedback ({state['issue']}): {state['critic_reasoning']}. Recheck the evidence and answer the original question."
+            if state["trace"][-1]["llm_supported"]:
+                question += "\nRewrite the previous draft as concise, individually cited facts without dropping requested details."
         def draft(text):
             self._emit("draft_token", attempt=state["attempt_number"], text=text)
 
@@ -119,12 +121,12 @@ class CriticRAG:
         evidence = state["retrieved_chunks"]
         if evidence and "relevance" in evidence[0] and state["attempt_number"] < 3:
             evidence = evidence[:state["attempt_number"] + 1]
-        excerpt = None
+        excerpt = direct_rule(state["original_query"], evidence[0]) if evidence and state["attempt_number"] == 1 else None
         if state["attempt_number"] == 2 and evidence:
             clause = evidence[0].get("matched_clause")
             if clause:
                 excerpt = rule_excerpt(state["original_query"], evidence[0])
-            elif state.get("issue") != "missing_info":
+            elif state.get("issue") != "missing_info" and not state["trace"][-1]["llm_supported"]:
                 excerpt = self._excerpt(state["original_query"], evidence)
         if excerpt:
             answer, usage = excerpt, {}

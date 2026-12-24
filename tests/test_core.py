@@ -273,3 +273,39 @@ def test_ollama_does_not_return_a_truncated_answer(monkeypatch):
     client = OllamaClient("http://localhost:11434", "test", "test")
     with pytest.raises(RuntimeError, match="output token budget"):
         client.generate("Question?", [{"text": "Source", "metadata": {}}])
+
+
+def test_table_premises_keep_each_value_attached_to_the_correct_row():
+    from app.rag.clients import evidence_text
+
+    table = "| Plan | P1 target | Seats |\n|---|---|---|\n| Alpha | 1 hour | 3 |\n| Beta | 5 hours | 10 |"
+    rendered = evidence_text(table)
+    assert "For plan Alpha, p1 target is 1 hour." in rendered
+    assert "For plan Beta, p1 target is 5 hours." in rendered
+    assert "For plan Alpha, seats is 3." in rendered
+
+
+def test_unambiguous_approval_rule_uses_exact_clause_before_generation():
+    class ApprovalSource:
+        def search(self, query, top_k):
+            return [{"text": "Amounts above ₹300 and up to ₹700 require supervisor approval.",
+                     "metadata": {}}]
+
+    class NoGenerator(Client):
+        def generate(self, query, chunks):
+            raise AssertionError("The matched approval clause is sufficient for a draft")
+
+    state = CriticRAG(ApprovalSource(), NoGenerator(), NLI(), max_attempts=1).run("Who approves an amount of ₹500?")
+    assert state["trace"][0]["extractive"]
+    assert "supervisor approval" in state["generated_answer"]
+    assert not state["refusal"]
+
+
+def test_numeric_match_alone_does_not_bypass_generation():
+    from app.rag.bounds import comparison, direct_rule
+
+    question = "What was the price of an item that cost ₹500?"
+    source = {"text": "Amounts above ₹300 and up to ₹700 require supervisor approval."}
+    _, clause, checks = comparison(question, [source])
+    source.update(matched_clause=clause, comparisons=checks)
+    assert direct_rule(question, source) is None

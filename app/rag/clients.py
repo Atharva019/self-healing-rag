@@ -184,7 +184,8 @@ class OllamaClient:
             "stream": on_token is not None,
             "think": self.think,
             "keep_alive": "10m",
-            "options": {"temperature": 0, "seed": 42, "num_predict": max_tokens},
+            "options": {"temperature": 0, "seed": 42,
+                        "num_predict": max(max_tokens, 1536) if self.think else max_tokens},
         }
         if json_mode:
             payload["format"] = "json"
@@ -219,6 +220,8 @@ class OllamaClient:
             raise RuntimeError(f"Ollama request failed: {exc}") from exc
         message = data.get("message", {})
         text = message.get("content", "") or data.get("response", "")
+        if data.get("done_reason") == "length":
+            raise RuntimeError(f"Ollama exhausted the output token budget for model {model}")
         if not text.strip():
             raise RuntimeError(f"Ollama returned an empty response for model {model}")
         return text, int(data.get("prompt_eval_count", 0)), int(data.get("eval_count", 0))

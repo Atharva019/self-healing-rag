@@ -16,7 +16,7 @@ def report(path):
         groups[row['mode']].append(row)
     metrics = [key for key in ('hit1', 'hit5', 'coverage', 'ms', 'correct',
                                'citation', 'faithfulness', 'deferral', 'adversarial', 'refused',
-                               'seconds', 'calls', 'first_token') if key in rows[0]]
+                               'seconds', 'calls', 'first_token', 'error') if key in rows[0]]
     print('| mode | n |', ' | '.join(metrics), '|')
     print('|---' * (2 + len(metrics)) + '|')
     for mode, group in groups.items():

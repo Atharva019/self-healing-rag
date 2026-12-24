@@ -61,8 +61,8 @@ def benchmark(cases, searches):
                                           for c in chunks))
 
 
-def answers(cases, retriever, model, nli):
-    client = OllamaClient("http://127.0.0.1:11434", model, model)
+def answers(cases, retriever, model, nli, think=False):
+    client = OllamaClient("http://127.0.0.1:11434", model, model, think)
     for case in cases:
         times, verdict_times = {}, []
 
@@ -74,7 +74,16 @@ def answers(cases, retriever, model, nli):
 
         rag = CriticRAG(retriever, client, nli, max_attempts=3, progress_callback=event)
         start = time.perf_counter()
-        state = rag.run(case["question"])
+        try:
+            state = rag.run(case["question"])
+        except RuntimeError as exc:
+            print("error", case["id"], str(exc), flush=True)
+            for mode in ('no-critic', 'critic-1', 'critic-3', 'full'):
+                yield dict(mode=mode, id=case["id"], model=model, seconds='', calls='',
+                           extractive='', first_token='', answer='', retrieved='', correct=0,
+                           refused='', deferred_correctly=0 if case["defer"] == "1" else '', citation='', faithfulness='',
+                           error=1, error_message=str(exc)[:300])
+            continue
         elapsed = time.perf_counter() - start
         trace = state['trace']
         # Each ablation is an exact prefix: before the first LLM acceptance, NLI never runs.
@@ -101,7 +110,7 @@ def answers(cases, retriever, model, nli):
             yield dict(mode=mode, id=case["id"], model=model, seconds=round(seconds, 4),
                        calls=count, extractive=int(attempt["extractive"]), first_token=times.get('draft_token', ''), answer=answer,
                        retrieved=' '.join(c['metadata']['section_id'] or '-' for c in chunks),
-                       **measured[key])
+                       **measured[key], error=0, error_message='')
 
 
 def write(path, rows):
@@ -120,6 +129,7 @@ def main():
     parser.add_argument('--only', choices=['retrieval', 'answers'])
     parser.add_argument('--ids', type=int, nargs='+')
     parser.add_argument('--model', default='llama3.2:3b')
+    parser.add_argument('--think', action='store_true', help='Enable model reasoning while streaming only its final answer.')
     parser.add_argument('--url', default=os.getenv('EVAL_QDRANT_URL'))
     parser.add_argument('--out', type=Path, default=Path('data/eval'))
     args = parser.parse_args()
@@ -160,7 +170,7 @@ def main():
                 }
                 write(args.out / 'retrieval.csv', benchmark(cases, searches))
             if args.only in (None, 'answers'):
-                write(args.out / 'answers.csv', answers(cases, full, args.model, nli))
+                write(args.out / 'answers.csv', answers(cases, full, args.model, nli, args.think))
         finally:
             q.client.delete_collection(q.name)
             q.client.close()

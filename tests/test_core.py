@@ -248,3 +248,28 @@ def test_retrieval_reformulation_retains_original_entities():
                     reformulator=lambda query, reason: ("related policy details", {}))
     rag.run("What is Aurora?")
     assert source.queries == ["What is Aurora?", "What is Aurora?\nrelated policy details"]
+
+
+def test_failed_optional_reformulation_keeps_original_question():
+    class FailedRewrite(RetryClient):
+        def reformulate(self, query, reason):
+            raise RuntimeError("token limit")
+
+    rag = CriticRAG(Retriever(), FailedRewrite(), LowNLI(), max_attempts=2)
+    state = rag.run("What is Aurora?")
+    assert state["attempt_number"] == 2
+    assert state["query"] == "What is Aurora?"
+    assert state["refusal"] is True
+
+
+def test_ollama_does_not_return_a_truncated_answer(monkeypatch):
+    import io
+    import json
+    import pytest
+    from app.rag.clients import OllamaClient
+
+    data = {"message": {"content": "unfinished response"}, "done_reason": "length"}
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: io.BytesIO(json.dumps(data).encode()))
+    client = OllamaClient("http://localhost:11434", "test", "test")
+    with pytest.raises(RuntimeError, match="output token budget"):
+        client.generate("Question?", [{"text": "Source", "metadata": {}}])

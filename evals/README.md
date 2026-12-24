@@ -29,6 +29,19 @@ docker stats --no-stream rag-eval-qdrant
 docker stop rag-eval-qdrant
 ```
 
+## Alternative local checkpoint
+
+The Ollama Qwen 3 4B Instruct checkpoint is distinct from the reasoning-focused `qwen3:4b` tag. For a GTX 1650 with sufficient free VRAM, the included Modelfile explicitly offloads the layers and uses a 4,096-token context. On hardware with less free VRAM, use the base checkpoint with Ollama's automatic allocation.
+
+```sh
+ollama pull qwen3:4b-instruct
+ollama create qwen3:4b-rag-instruct -f evals/qwen4b.Modelfile
+python -m evals.run --only answers --model qwen3:4b-rag-instruct --out data/qwen
+python -m evals.live_smoke --model qwen3:4b-rag-instruct
+```
+
+The live smoke test creates two temporary authenticated workspaces and an isolated Qdrant collection, exercises the actual local language model, and checks that document boundaries, injection handling, draft streaming, final verdicts, and repeated-query caching work. An explicit `--think` option enables reasoning on compatible models while the stream emits only their final answer. A model that returns no final answer or exhausts its output budget contributes an error to the report, rather than a successful answer or a policy refusal.
+
 ## How the metrics work
 
 - Retrieval uses 68 labeled questions. Q66 and Q67 have no source. A hit means **at least one** gold section overlaps a retrieved chunk. Coverage is the mean fraction of expected sections present per question. Window labels include sections continued across a split. A partial section can count even if its answer is absent. This favors long, multi-section windows. The original four windows all fit into five results.

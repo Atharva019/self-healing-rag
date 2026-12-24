@@ -183,7 +183,11 @@ class CriticRAG:
         started = time.perf_counter()
         reformulate = self.reformulator or self.client.reformulate
         original = state["original_query"]
-        rewrite, usage = reformulate(original, f"{state['issue']}: {state['critic_reasoning']}")
+        try:
+            rewrite, usage = reformulate(original, f"{state['issue']}: {state['critic_reasoning']}")
+        except RuntimeError:
+            logger.warning("Query reformulation failed. Retaining the original query.")
+            rewrite, usage = "", {}
         query = original
         if rewrite.strip() and rewrite.strip() != original:
             query += "\n" + rewrite.strip()[:500]

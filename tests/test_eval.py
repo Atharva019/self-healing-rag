@@ -73,3 +73,20 @@ def test_modes_share_draft_but_distinguish_llm_and_nli(monkeypatch):
 
 def test_correct_decision_with_false_calculation_fails():
     assert not matches({'id': '24'}, "10 <= 14 is False. Yes, the customer qualifies.")
+
+
+def test_failed_model_case_is_recorded_without_aborting_benchmark(monkeypatch):
+    from evals import run
+
+    class Search:
+        def search(self, query, top_k):
+            return [{"text": "Price ₹499.", "metadata": {"section_id": "PLAN-01"}}]
+
+    class Unavailable:
+        def generate(self, query, chunks):
+            raise RuntimeError("model temporarily unavailable")
+
+    monkeypatch.setattr(run, "OllamaClient", lambda *args: Unavailable())
+    case = {"id": "1", "question": "Price?", "sections": "PLAN-01", "defer": "0"}
+    rows = list(run.answers([case, case], Search(), "unused", None))
+    assert len(rows) == 8 and all(row["error"] == 1 and row["correct"] == 0 for row in rows)

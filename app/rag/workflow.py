@@ -1,4 +1,6 @@
+import json
 import logging
+import re
 import time
 from typing import Any, Callable, TypedDict
 
@@ -18,6 +20,7 @@ class RAGState(TypedDict, total=False):
     original_query: str
     query: str
     retrieved_chunks: list[dict]
+    evidence: list[dict]
     generated_answer: str
     critic_verdict: str
     grounding_score: float
@@ -28,6 +31,9 @@ class RAGState(TypedDict, total=False):
     refusal: bool
     token_usage: dict
     retrieval_debug: dict
+    confidence: float | None
+    issue: str
+    timings: dict
 
 
 class CriticRAG:
@@ -37,8 +43,13 @@ class CriticRAG:
         self.retriever, self.client, self.nli = retriever, client, nli
         self.top_k, self.max_attempts, self.reformulator = top_k, min(max(1, max_attempts), 3), reformulator
         self.progress_callback = progress_callback
+        self.timings = {}
 
     def _emit(self, event: str, **data: Any) -> None:
+        if event != "draft_token":
+            if "duration" in data:
+                self.timings[event.removesuffix("_complete")] = round(data["duration"], 4)
+            logger.info(json.dumps({"event": event, **{k: v for k, v in data.items() if k != "query"}}))
         if self.progress_callback:
             try:
                 self.progress_callback({"event": event, "time": time.time(), **data})
@@ -55,6 +66,10 @@ class CriticRAG:
             "filename": chunk.get("metadata", {}).get("filename"),
             "chunk_index": chunk.get("metadata", {}).get("chunk_index", i),
             "distance": chunk.get("distance"),
+            "relevance": chunk.get("relevance"),
+            "page": chunk["metadata"].get("page"),
+            "heading": chunk["metadata"].get("heading"),
+            "section_id": chunk["metadata"].get("section_id"),
             "characters": len(chunk.get("text", "")),
             "preview": chunk.get("text", "")[:240],
         } for i, chunk in enumerate(chunks)]
@@ -63,40 +78,71 @@ class CriticRAG:
     def generate(self, state: RAGState) -> dict:
         self._emit("generate_start", attempt=state["attempt_number"])
         started = time.perf_counter()
-        answer, usage = self.client.generate(state["query"], state.get("retrieved_chunks", []))
-        self._emit("generate_complete", attempt=state["attempt_number"], duration=time.perf_counter() - started)
-        return {"generated_answer": answer, "token_usage": _merge_usage(state.get("token_usage"), usage)}
+        question = state["original_query"]
+        if state.get("issue"):
+            question += f"\nCorrect the previous {state['issue']}. Recheck citations and evidence."
+        def draft(text):
+            self._emit("draft_token", attempt=state["attempt_number"], text=text)
+
+        generate = self.client.generate
+        # Reduce distraction and prompt latency, expanding to the full shortlist on retries.
+        evidence = state["retrieved_chunks"]
+        if evidence and "relevance" in evidence[0] and state["attempt_number"] < 3:
+            evidence = evidence[:state["attempt_number"]]
+        if self.progress_callback and getattr(self.client, "streaming", False):
+            answer, usage = generate(question, evidence, on_token=draft)
+        else:
+            answer, usage = generate(question, evidence)
+        if len(evidence) == 1 and not re.search(r"\[\d+\]", answer) and "INSUFFICIENT" not in answer.upper():
+            answer = f"{answer.strip()} [0]"
+        self._emit("generate_complete", attempt=state["attempt_number"], usage=usage,
+                   duration=time.perf_counter() - started)
+        return {"generated_answer": answer, "evidence": evidence, "token_usage": _merge_usage(state.get("token_usage"), usage)}
 
     def critique(self, state: RAGState) -> dict:
         self._emit("critique_start", attempt=state["attempt_number"])
         started = time.perf_counter()
-        llm, usage = self.client.critique(state["query"], state["generated_answer"], state.get("retrieved_chunks", []))
-        score = float(self.nli.score(state["generated_answer"], state.get("retrieved_chunks", []))) if llm.get("verdict") == "accept" else 0.0
-        nli_reliable = getattr(self.nli, "reliable", True)
-        # If the optional NLI weights are unavailable, do not turn the
-        # lexical fallback into a false hard rejection. The LLM critic remains
-        # the primary grounding decision and the fallback score stays visible.
-        verdict = "accept" if llm.get("verdict") == "accept" and (score >= 0.60 or not nli_reliable) else "retry"
-        self._emit("critique_complete", attempt=state["attempt_number"], verdict=verdict,
-                   grounding_score=score, duration=time.perf_counter() - started)
-        entry = {"attempt": state["attempt_number"], "query": state["query"],
-                 "chunks": state.get("retrieved_chunks", []), "answer": state["generated_answer"],
-                 "critic_verdict": verdict, "critic_reasoning": llm.get("reasoning", ""),
-                 "grounding_score": score, "token_usage": usage}
-        logger.info("query_attempt", extra={"query": state["original_query"], **entry})
-        return {"critic_verdict": verdict, "grounding_score": score, "critic_reasoning": llm.get("reasoning", ""),
-                "trace": state.get("trace", []) + [entry],
-                "token_usage": _merge_usage(state.get("token_usage"), usage)}
+        chunks, answer = state["evidence"], state["generated_answer"]
+        llm, usage = self.client.critique(state["original_query"], answer, chunks)
+        ids = {int(i) for i in re.findall(r"\[(\d{1,6})\]", answer)}
+        supported = bool(llm.get("verdict") == "accept" and ids and max(ids) < len(chunks)
+                         and not answer.strip().upper().startswith("INSUFFICIENT"))
+        self._emit("critic_verdict", attempt=state["attempt_number"], verdict="accept" if supported else "retry")
+        issue = llm.get("issue")
+        reason = str(llm.get("reasoning", ""))[:500]
+        score = 0.0
+        verdict = "retry"
+        if answer.strip().upper().startswith("INSUFFICIENT"):
+            issue, reason = "missing_info", "No direct evidence in the retrieved text."
+        elif not ids or max(ids) >= len(chunks):
+            issue, reason = "wrong_citation", "Cite the supporting document with a valid [number]."
+        elif llm.get("verdict") == "accept":
+            score = float(self.nli.score(answer, [chunks[i] for i in sorted(ids)]))
+            if score >= 0.60 or not getattr(self.nli, "reliable", True):
+                verdict, issue = "accept", "none"
+            else:
+                issue, reason = "unsupported_claim", "Cited text did not entail the answer. Seek direct evidence."
+        elif issue not in ("wrong_citation", "missing_info", "unsupported_claim"):
+            issue = "unsupported_claim"
+        reliable = getattr(self.nli, "reliable", True)
+        confidence = (round((1 + score) / 2, 4) if reliable else None) if verdict == "accept" else 0.0
+        self._emit("critique_complete", attempt=state["attempt_number"], verdict=verdict, issue=issue,
+                   grounding_score=score, usage=usage, duration=time.perf_counter() - started)
+        result = dict(critic_verdict=verdict, grounding_score=score, critic_reasoning=reason,
+                      confidence=confidence, issue=issue)
+        total = _merge_usage(state.get("token_usage"), usage)
+        entry = dict(llm_supported=supported, attempt=state["attempt_number"], query=state["query"], chunks=chunks,
+                     answer=answer, token_usage=total, timings=dict(self.timings), **result)
+        return {**result, "trace": state.get("trace", []) + [entry], "token_usage": total}
 
     def reformulate(self, state: RAGState) -> dict:
         self._emit("reformulate_start", attempt=state["attempt_number"])
         started = time.perf_counter()
-        if self.reformulator:
-            query, usage = self.reformulator(state["query"], state.get("critic_reasoning", ""))
-        else:
-            query, usage = self.client.reformulate(state["query"], state.get("critic_reasoning", ""))
-        logger.info("query_reformulated", extra={"original_query": state["original_query"], "query": query, "attempt": state["attempt_number"]})
-        self._emit("reformulate_complete", attempt=state["attempt_number"], duration=time.perf_counter() - started)
+        reformulate = self.reformulator or self.client.reformulate
+        query, usage = reformulate(state["original_query"], f"{state['issue']}: {state['critic_reasoning']}")
+        self._emit("reformulate_complete", attempt=state["attempt_number"], usage=usage,
+                   duration=time.perf_counter() - started)
+        state["trace"][-1]["timings"]["reformulate"] = self.timings["reformulate"]
         return {"query": query, "attempt_number": state["attempt_number"] + 1,
                 "token_usage": _merge_usage(state.get("token_usage"), usage)}
 
@@ -117,8 +163,12 @@ class CriticRAG:
                            "trace": [], "refusal": False}
         self._emit("query_start", query=query, max_attempts=state["max_attempts"])
         while True:
-            state.update(self.retrieve(state)); state.update(self.generate(state))
+            self.timings.clear()
+            state.update(self.retrieve(state))
+            state.update(self.generate(state))
             if fast:
+                if state["generated_answer"].strip().upper().startswith("INSUFFICIENT"):
+                    state.update(self.give_up(state))
                 state["critic_verdict"] = "skipped"
                 state["critic_reasoning"] = "Fast mode returned after generation without LLM/NLI validation."
                 state["trace"] = state.get("trace", []) + [{
@@ -127,6 +177,7 @@ class CriticRAG:
                     "chunks": state.get("retrieved_chunks", []),
                     "answer": state["generated_answer"],
                     "critic_verdict": "skipped",
+                    "timings": dict(self.timings),
                     "critic_reasoning": state["critic_reasoning"],
                     "grounding_score": None,
                     "token_usage": state.get("token_usage", {}),

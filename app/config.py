@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
     critic_model: str = "gemma4:12b"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     nli_model: str = "cross-encoder/nli-deberta-v3-small"
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    qdrant_url: str | None = None
+    api_keys: dict[str, str] = Field(default_factory=dict, repr=False)
+    ingest_per_minute: int = 10
+    queries_per_minute: int = 30
     data_dir: Path = Path("./data")
     chunk_size_tokens: int = 500
     chunk_overlap_tokens: int = 50
@@ -22,7 +28,17 @@ class Settings(BaseSettings):
     max_attempts: int = 1
     context_max_chars: int = 12000
     max_upload_bytes: int = 10 * 1024 * 1024
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True)
+
+    @field_validator("api_keys")
+    @classmethod
+    def validate_keys(cls, keys):
+        if len(set(keys.values())) != len(keys) or any(
+            not user.strip() or len(key) < 16 or not key.isascii() or not key.isprintable()
+            or key != key.strip() for user, key in keys.items()
+        ):
+            raise ValueError("Use distinct API keys of at least 16 printable ASCII characters")
+        return keys
 
     @property
     def chroma_dir(self) -> Path:

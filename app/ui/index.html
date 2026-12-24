@@ -12,10 +12,10 @@
     h1 { margin:0; font-size:clamp(28px,5vw,44px); letter-spacing:-1px; }
     .subtitle { color:var(--muted); margin:8px 0 28px; }
     .grid { display:grid; grid-template-columns:1fr 1.35fr; gap:18px; }
-    .card { background:color-mix(in srgb,var(--panel) 93%,transparent); border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 12px 32px #0003; }
+    .card { min-width:0; overflow-wrap:anywhere; background:color-mix(in srgb,var(--panel) 93%,transparent); border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 12px 32px #0003; }
     h2 { font-size:17px; margin:0 0 14px; }
     label { display:block; color:var(--muted); font-size:13px; margin:14px 0 6px; }
-    input[type=file], textarea, button { width:100%; border-radius:8px; border:1px solid var(--line); background:#0d1117; color:var(--text); padding:11px 12px; font:inherit; }
+    input, textarea, button { width:100%; border-radius:8px; border:1px solid var(--line); background:#0d1117; color:var(--text); padding:11px 12px; font:inherit; }
     textarea { min-height:125px; resize:vertical; }
     button { background:var(--accent); border-color:var(--accent); color:#08111d; cursor:pointer; font-weight:700; margin-top:14px; }
     button:hover { filter:brightness(1.12); } button:disabled { opacity:.55; cursor:wait; }
@@ -41,8 +41,11 @@
   <p class="subtitle">Upload knowledge, ask a question, and inspect how the local Ollama models ground its answer.</p>
   <div class="grid">
     <section class="card">
-      <h2>1. Add a document</h2>
-      <input id="file" type="file" accept=".pdf,.docx,.txt,.md">
+      <label for="key">Workspace API key</label>
+      <input id="key" type="password" autocomplete="off" placeholder="Enter your key to connect">
+      <button class="secondary" id="refresh">Load my documents</button>
+      <h2 style="margin-top:24px">1. Add a document</h2>
+      <input aria-label="Choose document" id="file" type="file" accept=".pdf,.docx,.txt,.md">
       <button id="upload">Upload document</button>
       <h2 style="margin-top:28px">2. Ask a question</h2>
       <label for="question">Question</label>
@@ -54,8 +57,7 @@
         <option value="maximum">Maximum quality — answer, check, and retries</option>
       </select>
       <button id="ask">Run query</button>
-      <button class="secondary" id="refresh">Refresh document list</button>
-      <div id="status"></div>
+      <div role="status" id="status"></div>
       <div id="documents" class="documents"><div class="empty">No documents loaded.</div></div>
     </section>
     <section class="card">
@@ -67,8 +69,14 @@
 <script>
   const $ = id => document.getElementById(id);
   const setStatus = (message, kind = '') => { $('status').textContent = message; $('status').className = kind; };
+  const headers = () => ({'X-API-Key': $('key').value.trim()});
+  $('key').oninput = () => {
+    $('documents').textContent = '';
+    $('result').textContent = '';
+    setStatus('Load documents to connect.');
+  };
   const request = async (url, options) => {
-    const response = await fetch(url, options);
+    const response = await fetch(url, {...options, headers:headers()});
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.detail || `Request failed (${response.status})`);
     return body;
@@ -89,8 +97,8 @@
     const verdict = data.refusal ? 'Refused' : (data.critic_verdict || 'unknown');
     const trace = (data.trace || []).map(item => `<details><summary>Attempt ${item.attempt}: ${item.critic_verdict} · score ${Number(item.grounding_score || 0).toFixed(2)}</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>`).join('');
     const retrieval = data.retrieval_debug || {count: 0, chunks: []};
-    const sources = [...new Set(retrieval.chunks.map(chunk => chunk.filename).filter(Boolean))].join(', ') || 'none';
-    $('result').innerHTML = `<div class="answer">${escapeHtml(data.answer || '')}</div><div class="meta"><span class="pill">${verdict}</span><span class="pill">Grounding: ${data.grounding_score == null ? '—' : Number(data.grounding_score).toFixed(2)}</span><span class="pill">Attempts: ${data.attempts || 0}</span><span class="pill">Retrieved: ${retrieval.count}</span></div><p class="empty">Sources: ${escapeHtml(sources)}</p>${data.critic_reasoning ? `<p><b>Critic:</b> ${escapeHtml(data.critic_reasoning)}</p>` : ''}<details><summary>Retrieval diagnostics</summary><pre>${escapeHtml(JSON.stringify(retrieval, null, 2))}</pre></details>${trace}`;
+    const sources = retrieval.chunks.map(c => [c.citation, c.filename, c.section_id, c.page && 'p. ' + c.page].filter(Boolean).join(' ')).join(' · ') || 'none';
+    $('result').innerHTML = `<div class="answer">${escapeHtml(data.answer || '')}</div><div class="meta"><span class="pill">${verdict}</span><span class="pill">Grounding: ${data.grounding_score == null ? '—' : Number(data.grounding_score).toFixed(2)}</span><span class="pill">Confidence: ${data.confidence == null ? '—' : Number(data.confidence).toFixed(2)}</span>${data.cached ? '<span class="pill">Cached</span>' : ''}<span class="pill">Attempts: ${data.attempts || 0}</span><span class="pill">Retrieved: ${retrieval.count}</span></div><p class="empty">Sources: ${escapeHtml(sources)}</p>${data.critic_reasoning ? `<p><b>Critic:</b> ${escapeHtml(data.critic_reasoning)}</p>` : ''}<details><summary>Retrieval diagnostics</summary><pre>${escapeHtml(JSON.stringify(retrieval, null, 2))}</pre></details>${trace}`;
   };
   const progressText = event => ({
     query_start: 'Starting query...', retrieve_start: `Attempt ${event.attempt}: retrieving context...`,
@@ -112,6 +120,8 @@
         const event = JSON.parse(line.slice(6));
         if (event.event === 'error') throw new Error(event.message);
         if (event.event === 'result') { showResult(event.result); continue; }
+        if (event.event === 'generate_start') $('result').textContent = 'Unverified draft\n';
+        if (event.event === 'draft_token') { $('result').append(event.text); continue; }
         setStatus(progressText(event));
       }
     }
@@ -119,15 +129,15 @@
   $('ask').onclick = async () => {
     const question = $('question').value.trim();
     if (!question) return setStatus('Enter a question first.', 'error');
-    $('ask').disabled = true; setStatus('Starting local inference...');
+    $('key').disabled = true; $('ask').disabled = true; setStatus('Starting local inference...');
     $('result').innerHTML = '<div class="empty">Working...</div>';
     try {
       const mode = $('quality').value;
       const maxAttempts = mode === 'maximum' ? 3 : mode === 'balanced' ? 2 : 1;
-      await consumeStream(await fetch('/query/stream', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question, response_mode:mode, max_attempts:maxAttempts}) }));
+      await consumeStream(await fetch('/query/stream', { method:'POST', headers:{...headers(), 'Content-Type':'application/json'}, body:JSON.stringify({question, response_mode:mode, max_attempts:maxAttempts}) }));
       setStatus('Query complete.', 'success');
     } catch (error) { $('result').innerHTML = `<div class="error">${escapeHtml(error.message)}</div>`; setStatus('Query failed.', 'error'); }
-    finally { $('ask').disabled = false; }
+    finally { $('key').disabled = false; $('ask').disabled = false; }
   };
   $('refresh').onclick = async () => {
     try { await loadDocuments(); }
@@ -145,7 +155,7 @@
     try { await request(`/documents/${encodeURIComponent(documentId)}`, {method:'DELETE'}); setStatus('Document removed.', 'success'); await loadDocuments(); }
     catch (error) { button.disabled = false; setStatus(error.message, 'error'); }
   };
-  loadDocuments().catch(() => {});
+
   function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
 </script>
 </body>

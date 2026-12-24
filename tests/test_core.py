@@ -40,7 +40,7 @@ class Retriever:
 
 class Client:
     def generate(self, query, chunks):
-        return ("Aurora is the project name.", {"output_tokens": 5})
+        return ("Aurora is the project name [0].", {"output_tokens": 5})
     def critique(self, query, answer, chunks):
         return ({"verdict": "accept", "reasoning": "supported"}, {})
 
@@ -122,14 +122,24 @@ def test_nli_uses_entailment_label_not_neutral():
 
 def test_document_metadata_can_be_removed(tmp_path):
     store = MetadataStore(tmp_path / "metadata.sqlite3")
-    record = store.add_document("notes.txt", 2)
-    assert store.get_document(record["document_id"])["filename"] == "notes.txt"
-    assert store.delete_document(record["document_id"]) is True
-    assert store.get_document(record["document_id"]) is None
-    assert store.delete_document(record["document_id"]) is False
+    record = store.add_document("notes.txt", 2, "alice")
+    assert store.get_document(record["document_id"], "alice")["filename"] == "notes.txt"
+    assert store.delete_document(record["document_id"], "alice") is True
+    assert store.get_document(record["document_id"], "alice") is None
+    assert store.delete_document(record["document_id"], "alice") is False
 
 
 def test_final_attempt_can_succeed():
     state = CriticRAG(Retriever(), Client(), NLI(), max_attempts=1).run("Project?")
     assert state["critic_verdict"] == "accept"
     assert not state["refusal"]
+
+
+def test_section_pages_paragraphs_and_table():
+    table = "| Plan | Price |\n|---|---|\n| Starter | ₹499 |\n| Pro | ₹1499 |"
+    text = "## Pricing (PLAN-01)\n\n" + table + "\f## Other (SUB-01)\n\none two three\n\nfour five six"
+    chunks = recursive_chunks(load_document(text.encode(), "a.md").text, 5, 1)
+    assert table in chunks[0].text
+    assert [c.page for c in chunks] == [1, 2, 2]
+    assert [c.section_id for c in chunks] == ["PLAN-01", "SUB-01", "SUB-01"]
+    assert "one two three" in chunks[1].text and "four" not in chunks[1].text

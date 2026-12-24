@@ -191,3 +191,17 @@ def test_document_driven_numeric_bounds():
     assert comparison("Availability of 90%?", policy) is None
     assert comparison("80.5% and 82%?", policy) is None
     assert comparison("What about ₹500?", policy * 2) is None
+
+
+def test_wrong_band_rejected_even_when_both_models_accept():
+    class Bands:
+        def search(self, query, top_k):
+            return [{"text": "From 80% up to but not including 90% gives 8%; below 80% gives 16%.",
+                     "metadata": {}}]
+
+    class WrongBand(Client):
+        def generate(self, query, chunks):
+            return "16% [0]", {}
+
+    state = CriticRAG(Bands(), WrongBand(), NLI(), max_attempts=1).run("Exactly 80%?")
+    assert state["refusal"] and state["issue"] == "unsupported_claim"

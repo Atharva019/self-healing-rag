@@ -54,3 +54,15 @@ def comparison(question, chunks):
     if len(matches) == 1:
         return matches[0]
     return None
+
+
+def conflicts(question, answer, chunks):
+    """A percentage from a neighboring tier can look entailed by the same paragraph."""
+    if not chunks or not chunks[0].get("matched_clause"):
+        return False
+
+    def percentages(text):
+        return {value for unit, value, _ in _values(text) if unit == "%"}
+
+    allowed = percentages(chunks[0]["matched_clause"])
+    return bool(allowed and percentages(answer) - allowed - percentages(question))

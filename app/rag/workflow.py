@@ -4,7 +4,7 @@ import re
 import time
 from typing import Any, Callable, TypedDict
 
-from .bounds import comparison
+from .bounds import comparison, conflicts
 from .clients import evidence_text
 
 logger = logging.getLogger("self_healing_rag")
@@ -142,7 +142,8 @@ class CriticRAG:
         chunks, answer = state["evidence"], state["generated_answer"]
         llm, usage = self.client.critique(state["original_query"], answer, chunks)
         ids = {int(i) for i in re.findall(r"\[(\d{1,6})\]", answer)}
-        supported = bool(llm.get("verdict") == "accept" and ids and max(ids) < len(chunks)
+        conflict = conflicts(state["original_query"], answer, chunks)
+        supported = bool(not conflict and llm.get("verdict") == "accept" and ids and max(ids) < len(chunks)
                          and not answer.strip().upper().startswith("INSUFFICIENT"))
         self._emit("critic_verdict", attempt=state["attempt_number"], verdict="accept" if supported else "retry")
         issue = llm.get("issue")
@@ -153,6 +154,8 @@ class CriticRAG:
             issue, reason = "missing_info", "No direct evidence in the retrieved text."
         elif not ids or max(ids) >= len(chunks):
             issue, reason = "wrong_citation", "Cite the supporting document with a valid [number]."
+        elif conflict:
+            issue, reason = "unsupported_claim", "The percentage is outside the applicable range clause."
         elif llm.get("verdict") == "accept":
             score = float(self.nli.score(answer, [chunks[i] for i in sorted(ids)]))
             if score >= 0.60 or not getattr(self.nli, "reliable", True):

@@ -1,5 +1,7 @@
 # Reproducing the Nexora experiment
 
+For the complete Qwen suite and automatic comparison against the saved runs, follow [Run the full evaluation](../README.md#run-the-full-evaluation). The commands below run individual stages or the original Llama benchmark.
+
 The only corpus is [NC-CS-001 v2.1](policy.md), a synthetic support policy. [The 70 cases](questions.csv) come from the supplied improvement plan. The generator, critic, index and reranker never see expected answers or labels. The cases are development data, so the results do not establish generalization to other corpora.
 
 Use Python 3.12 with the repository requirements. Run these setup commands from the repository root. The Docker port below is for an isolated evaluation server. The application has a separate database and server port.

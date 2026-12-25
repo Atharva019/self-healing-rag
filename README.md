@@ -2,7 +2,7 @@
 
 Upload a PDF, DOCX, Markdown or text document. Ask a question, watch the draft appear, then inspect the critic’s verdict, citations, grounding score and retry history. The FastAPI app runs locally with Ollama and either embedded Chroma or Qdrant.
 
-[Case study](CASE_STUDY.md) · [70-question benchmark](evals/README.md) · [Synthetic policy](evals/policy.md) · [Retrieval results](evals/results/retrieval.csv) · [Local walkthrough](demo/walkthrough.webm)
+[Case study](CASE_STUDY.md) · [Run the full evaluation](#run-the-full-evaluation) · [70-question benchmark](evals/README.md) · [Synthetic policy](evals/policy.md) · [Retrieval results](evals/results/retrieval.csv) · [Local walkthrough](demo/walkthrough.webm)
 
 ## Run the local demo
 
@@ -37,12 +37,48 @@ uvicorn app.main:app --env-file data/demo.env --host 127.0.0.1 --port 8000
 
 Use the key file above and select the installed generator and critic through `GENERATOR_MODEL` and `CRITIC_MODEL`. See [.env.example](.env.example). Native settings also read an existing `.env`. Set `QDRANT_URL` to a trusted server to select hybrid search. Keep the SQLite data directory paired with its vector store. Switching stores requires a separate directory and reingestion. The Compose deployment uses its own volumes. Pre-authentication documents are preserved with no owner and kept out of authenticated searches. Re-upload them with the appropriate key.
 
+## Run the full evaluation
+
+Use Linux, Bash, Docker, curl and a running Ollama server. Start in the repository root on `dev` with the Python 3.12 environment installed as above. If `ollama list` cannot connect, start `ollama serve` in another terminal. The benchmark uses temporary indexes and generates its own test credentials.
+
+Prepare the local models once. Skip this block if you already have the Hugging Face models cached and the Ollama tag `qwen3:4b-rag-instruct` installed.
+
+```bash
+source .venv/bin/activate
+python -m evals.models
+ollama pull qwen3:4b-instruct
+ollama create qwen3:4b-rag-instruct -f evals/qwen4b.Modelfile
+```
+
+Run the [complete suite](evals/full.sh) from the repository root.
+
+```bash
+source .venv/bin/activate
+bash evals/full.sh
+```
+
+The script runs pytest, an authenticated live-model smoke test, all 70 questions across seven retrieval configurations and four answer modes, the nine-document stress test and Linux memory checks. It uses a 300-second Ollama request timeout and starts a temporary Qdrant container on a free loopback port. The container stops when the script exits.
+
+Each invocation prints a fresh `data/eval-XXXXXXXX/` directory. Open **`comparison.md`** there for the answer summary, paired changes, regressions and retrieval tables. Check for **70 rows per mode and zero errors** before reporting a complete replay. The retrieval metrics use the 68 questions with labeled sources. The answer CSV includes the final text and full-mode retry traces. Logs include client memory and a separate Docker snapshot.
+
+### Compare saved runs
+
+To inspect a run again, set `run` to the directory printed by the script. These commands read CSV files locally.
+
+```bash
+run=data/eval-XXXXXXXX
+python -m evals.report "$run/answers.csv" "$run/retrieval.csv" "$run/stress-retrieval.csv"
+python -m evals.compare evals/results/qwen-pre-fix-68.csv "$run/answers.csv"
+```
+
+Replace the first CSV in the last command with a previous run's `answers.csv` to compare two runs of the same model. The comparison pairs full-mode answers by question ID and lists provider failures separately. Each metric uses only cases scored in both runs. Changes marked **pp** are percentage points. The overall answer report counts provider failures as incorrect. See the [metric definitions](evals/README.md#how-the-metrics-work) for the scoring rules.
+
 ## Request path
 
 1. Authentication maps `X-API-Key` to a user. The `API_KEYS` JSON object maps each user ID to a distinct secret. An empty mapping disables data access. Per-user limits default to 10 uploads and 30 queries per minute, shared across regular and streaming queries.
 2. Ingestion preserves headings, section IDs, source pages and Markdown tables. It windows oversized prose with overlap. An unsplit table can exceed the target size. DOCX pagination is unavailable, so the file is treated as one logical page.
 3. The index filters on the user and committed document IDs. Chroma uses MiniLM embeddings. Qdrant combines those embeddings with BM25 sparse vectors using reciprocal rank fusion. A cross-encoder reranks up to 20 candidates and retains five by default.
-4. With reranking, the first draft sees the two strongest chunks. Later attempts see three and then the shortlist. An unambiguous numeric rule can move its source first. Search reformulations retain the original question. The arithmetic helper reads explicit rupee, percentage, day and run comparisons and makes no payment decisions. The second attempt can offer a direct excerpt. All checked candidates still pass through the critic and citation checks.
+4. With reranking, most questions start with the two strongest chunks, then expand to three and finally the shortlist. Detected compound and policy precedence questions use the full shortlist from the start. An unambiguous numeric rule can move its source first. Search reformulations retain the original question. The arithmetic helper reads explicit rupee, percentage, day and run comparisons and makes no payment decisions. The second attempt can offer a direct excerpt. All checked candidates still pass through the critic and citation checks.
 5. `POST /query/stream` sends server-sent events, including `draft_token`, `critique_complete` and `result`. **Treat drafts as unverified.** Display only the final result in workflows where an incorrect draft is unacceptable. Fast mode explicitly skips validation. Balanced uses the configured attempt cap unless the caller supplies one. Maximum defaults to three. The browser requests two for balanced.
 6. A verified acceptance reports confidence as the mean of the binary positive verdict and NLI entailment. Rejections score zero. Confidence is unavailable in fast mode or during lexical fallback. It is a heuristic. Check the source before relying on an answer.
 
@@ -91,6 +127,26 @@ Full retrieval increased top-five hits from 65 to 67 of 68 sourced questions in 
 The isolated Chroma client occupied 108.8 MiB RSS. The Qdrant client occupied 94.0 MiB RSS plus a separate Docker server observed at about 39 MiB during evaluation. The [benchmark guide](evals/README.md) explains what these numbers include. Set `RERANKER_MODEL` to an empty string to skip CPU reranking for a latency-sensitive test.
 
 ## Answer evaluation
+
+### Historical Qwen comparison
+
+The [earlier Qwen run](evals/results/qwen-intermediate-27.csv) and the [later partial run](evals/results/qwen-pre-fix-68.csv) both used `qwen3:4b-rag-instruct` before the fixes in `aa9e932`. On Q1–27, full-mode correctness rose from **19/27 to 22/27**. Q8, Q12, Q16 and Q19 improved. Q25 regressed at the exact 500-run boundary.
+
+| Full-mode metric | Matched cases | Earlier | Later | Change |
+|---|---:|---:|---:|---:|
+| Correct | 27 | 70.4% | 81.5% | +11.1 pp |
+| Refused | 27 | 18.5% | 11.1% | −7.4 pp |
+| Citation support | 21 | 100.0% | 100.0% | 0.0 pp |
+| Mean NLI | 21 | 96.8% | 97.9% | +1.1 pp |
+| Mean final seconds | 27 | 21.09 | 14.03 | −7.06 |
+
+The later run recorded 56 correct full-mode answers across 68 attempted questions. Q68 timed out and Q69–70 were absent, leaving **67 completed cases** for a future paired comparison. The full 70-question result for the latest fixes is pending.
+
+```bash
+python -m evals.compare evals/results/qwen-intermediate-27.csv evals/results/qwen-pre-fix-68.csv
+```
+
+### Historical Llama comparison
 
 The first complete local replay used Llama 3.2 3B for both generator and critic. Each question has four measured stopping rules. These results come from the intermediate pipeline before the quantitative rule matcher and the subsequent prompt and entailment changes.
 

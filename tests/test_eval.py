@@ -102,3 +102,21 @@ def test_retrieval_hit_requires_matching_document():
 def test_wrong_opening_approval_decision_does_not_pass():
     assert not matches({"id": "28"}, "₹1,499 needs Billing Lead approval. Up to ₹2,000 requires Billing L1.")
     assert matches({"id": "28"}, "Billing L1, because ₹1,499 is within the ₹2,000 limit.")
+
+
+def test_compare_pairs_completed_questions_and_scored_citations(tmp_path, capsys):
+    from evals.compare import compare
+
+    header = "mode,id,model,correct,refused,citation,faithfulness,seconds,first_token,calls,error\n"
+    before, after = tmp_path / "before.csv", tmp_path / "after.csv"
+    before.write_text(header + "full,1,m,0,1,,,4,1,3,0\nfull,2,m,1,0,1,1,2,1,2,0\n"
+                      "full,3,m,0,,,,,,,1\n")
+    after.write_text(header + "full,2,m,0,0,0,0,2,1,2,0\nfull,1,m,1,0,1,1,2,1,2,0\n"
+                     "full,3,m,1,0,1,1,2,1,2,0\nfull,4,m,1,0,1,1,2,1,2,0\n")
+    compare(before, after)
+    report = capsys.readouterr().out
+    assert "| correct | 2 | 50.0% | 50.0%" in report
+    assert "| citation | 1 | 100.0% | 0.0%" in report
+    assert "Newly correct questions — Q1\n" in report
+    assert "Regressions — Q2\n" in report
+    assert "Failed requests — Q3" in report

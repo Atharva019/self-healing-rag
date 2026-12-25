@@ -4,7 +4,7 @@ import re
 import time
 from typing import Any, Callable, TypedDict
 
-from .bounds import comparison, conflicts, direct_rule, rule_excerpt
+from .bounds import comparison, conflicts, direct_rule
 from .clients import evidence_text
 
 logger = logging.getLogger("self_healing_rag")
@@ -136,21 +136,22 @@ class CriticRAG:
         generate = self.client.generate
         # Reduce distraction and prompt latency, expanding to the full shortlist on retries.
         evidence = state["retrieved_chunks"]
-        if evidence and "relevance" in evidence[0] and state["attempt_number"] < 3:
+        original = state["original_query"]
+        compound = re.search(r"\band\s+(?:what|how|when|where|who|which|is|are|does|do|can|should|must|will|would|whether|if)\b",
+                             original, re.I)
+        precedence = re.search(r"\b(?:which rule|override[sd]?|supersede[sd]?|contract terms|conflicting polic(?:y|ies))\b", original, re.I)
+        if evidence and "relevance" in evidence[0] and state["attempt_number"] < 3 and not (compound or precedence):
             evidence = evidence[:state["attempt_number"] + 1]
-        excerpt = direct_rule(state["original_query"], evidence[0]) if evidence and state["attempt_number"] == 1 else None
+        excerpt = direct_rule(original, evidence[0]) if evidence and state["attempt_number"] == 1 and not (compound or precedence) else None
         if state["attempt_number"] == 2 and evidence:
             clause = evidence[0].get("matched_clause")
-            if clause:
-                candidate = rule_excerpt(state["original_query"], evidence[0])
-                if candidate != state["trace"][-1]["answer"]:
-                    excerpt = candidate
-            elif state["trace"][-1]["llm_supported"]:
+            candidate = direct_rule(original, evidence[0]) if clause and not (compound or precedence) else None
+            if candidate and candidate != state["trace"][-1]["answer"]:
+                excerpt = candidate
+            elif not clause and state["trace"][-1]["llm_supported"]:
                 excerpt = self._repair_citation(state["trace"][-1], evidence)
-            compound = re.search(r"\band\s+(?:what|how|when|where|who|which|is|are|does|do|can|should|must|will|would|whether|if)\b",
-                                 state["original_query"], re.I)
-            if not excerpt and not clause and not compound and state.get("issue") != "missing_info":
-                excerpt = self._excerpt(state["original_query"], evidence)
+            if not excerpt and not clause and not (compound or precedence) and state.get("issue") != "missing_info":
+                excerpt = self._excerpt(original, evidence)
         if excerpt:
             answer, usage = excerpt, {}
             draft(answer)

@@ -112,7 +112,7 @@ def rule_excerpt(question, chunk):
     if decision is True:
         return f"Yes, the given quantities satisfy the numerical limits, provided this rule applies. {rule} [0]"
     if decision is False:
-        return f"No, the given quantities fail at least one numerical limit under this rule. {rule} [0]"
+        return f"No. {rule} [0]"
     return f"{rule} [0]"
 
 

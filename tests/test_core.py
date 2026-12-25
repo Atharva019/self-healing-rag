@@ -229,7 +229,7 @@ def test_numeric_retry_explains_eligibility_and_catches_wrong_arithmetic():
     source = {"text": "Purchases qualify within 5 days if fewer than 7 runs are used."}
     _, clause, checks = comparison(question, [source])
     source.update(matched_clause=clause, comparisons=checks)
-    assert rule_excerpt(question, source).startswith("No,")
+    assert rule_excerpt(question, source).startswith("No.")
     assert conflicts(question, "Yes, you qualify. [0]", [source])
     assert conflicts(question, "3 <= 5 is False. [0]", [source])
     assert not conflicts(question, rule_excerpt(question, source), [source])
@@ -283,6 +283,20 @@ def test_table_premises_keep_each_value_attached_to_the_correct_row():
     assert "For plan Alpha, p1 target is 1 hour." in rendered
     assert "For plan Beta, p1 target is 5 hours." in rendered
     assert "For plan Alpha, seats is 3." in rendered
+    assert "For plan Alpha, p1 target is 1 hour. For plan Alpha, seats is 3." in rendered
+
+
+def test_labelled_bullet_preserves_routing_subject():
+    from app.rag.clients import evidence_text
+
+    text = "- Priority High: major interruption. Route to the operations queue."
+    assert "For Priority High, route to the operations queue." in evidence_text(text)
+
+
+def test_grounding_keeps_asserted_fact_and_removes_reporting_wrapper():
+    answer = 'No. Automatic replies do not meet the target. This is stated in the policy: "Automatic replies do not meet the target." [0]'
+    assert NLIValidator._claims(answer) == ["Automatic replies do not meet the target."]
+    assert NLIValidator._lexical_score("[0]", [{"text": "Evidence"}]) == 0.0
 
 
 def test_unambiguous_approval_rule_uses_exact_clause_before_generation():
@@ -372,7 +386,7 @@ def test_missing_required_value_never_implies_positive_eligibility():
     assert direct_rule(question, {"matched_clause": clause, "comparisons": checks}) is None
     question = "A monthly customer used 20 runs. Do they qualify?"
     _, clause, checks = comparison(question, [chunk])
-    assert direct_rule(question, {"matched_clause": clause, "comparisons": checks}).startswith("No,")
+    assert direct_rule(question, {"matched_clause": clause, "comparisons": checks}).startswith("No.")
 
 
 def test_named_period_day_deadline_does_not_match_unrelated_deadline():
@@ -383,3 +397,40 @@ def test_named_period_day_deadline_does_not_match_unrelated_deadline():
     result = comparison("Which rule applies to a monthly refund on day 9?", chunks)
     assert result[0] == 0 and "9 <= 8 is False" in result[2]
     assert comparison("What if the contract states 30 days?", chunks) is None
+
+
+def test_rule_precedence_retry_keeps_context_and_generates_a_decision():
+    class Policies:
+        def search(self, query, top_k):
+            return [
+                {"text": "Monthly purchases qualify for refund within 8 days.", "metadata": {}, "relevance": .99},
+                {"text": "Other commercial rules.", "metadata": {}, "relevance": .95},
+                {"text": "Verified exceptions require finance approval.", "metadata": {}, "relevance": .90},
+            ]
+
+    class RecordingClient(RetryClient):
+        def generate(self, query, chunks):
+            assert len(chunks) == 3
+            return "The standard rule has an 8-day deadline. [0]", {}
+
+    state = CriticRAG(Policies(), RecordingClient(), NLI(), max_attempts=2).run(
+        "Which rule applies to a monthly refund on day 9?")
+    assert not state["trace"][1]["extractive"]
+
+
+def test_compound_numeric_question_does_not_use_single_rule():
+    class Policies:
+        def search(self, query, top_k):
+            return [{"text": "Amounts above ₹300 and up to ₹700 require supervisor approval.",
+                     "metadata": {}, "relevance": .99},
+                    {"text": "Submit approvals through the finance portal.",
+                     "metadata": {}, "relevance": .95}]
+
+    class RecordingClient(RetryClient):
+        def generate(self, query, chunks):
+            assert len(chunks) == 2
+            return "Supervisor approval is required [0]. Submit through the finance portal [1].", {}
+
+    state = CriticRAG(Policies(), RecordingClient(), NLI(), max_attempts=2).run(
+        "Who approves an amount of ₹500, and where do I submit it?")
+    assert all(not entry["extractive"] for entry in state["trace"])

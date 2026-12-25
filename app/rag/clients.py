@@ -26,6 +26,14 @@ def evidence_text(text: str) -> str:
     for i, line in enumerate(lines):
         if not line.strip().startswith("|"):
             headers = None
+            # Keep labelled bullet instructions attached to their subject.
+            labelled = re.match(r"^-\s+([^:]{1,40}):\s+(.+)$", line)
+            if labelled:
+                label, body = labelled.groups()
+                sentences = re.split(r"(?<=[.!?])\s+", body)
+                line = f"- {label}: {sentences[0]}"
+                line += "".join(f" For {label}, {sentence[0].lower()}{sentence[1:]}"
+                                for sentence in sentences[1:] if sentence)
             output.append(line)
             continue
         cells = [v.strip() for v in line.strip().strip("|").split("|")]
@@ -35,8 +43,9 @@ def evidence_text(text: str) -> str:
             continue
         elif headers and len(headers) == len(cells):
             entity = f"{headers[0].lower()} {cells[0]}"
-            output.extend(f"For {entity}, {header.lower()} is {value}."
-                          for header, value in zip(headers[1:], cells[1:]))
+            output.append(" ".join(f"For {entity}, {header.lower()} is {value}."
+                                   for header, value in zip(headers[1:], cells[1:]))
+                          or entity)
         else:
             output.append(line)
     return "\n".join(output)
@@ -51,8 +60,9 @@ def _format_context(chunks: list[dict], max_chars: int | None = None) -> str:
         chunk_index = metadata.get("chunk_index", i)
         text = escape(evidence_text(chunk.get("text", "")), quote=False)
         if chunk.get("comparisons"):
-            text += "\nRelevant clause: " + escape(chunk["matched_clause"], quote=False)
-            text += "\nNumeric comparisons for this question: " + chunk["comparisons"]
+            text = ("Relevant clause: " + escape(chunk["matched_clause"], quote=False)
+                    + "\nNumeric comparisons for this question: " + chunk["comparisons"]
+                    + "\n\n" + text)
         prefix = f'<document source="{source}" chunk="{chunk_index}" citation="[{i}]">\n'
         suffix = "\n</document>"
         remaining = None if max_chars is None else max_chars - total - len(prefix) - len(suffix)
@@ -83,7 +93,9 @@ def _generation_prompt(query: str, context: str) -> str:
     return f"""{_evidence(query, context)}
 Answer directly in concise complete sentences using only the evidence. You may summarize, compare, and combine facts.
 Include every part of the question, exact numbers and units. Include directly associated qualifications and exceptions even when the question asks for a single fact. For a direct lookup, prefer the complete relevant policy sentence.
+For a time limit or eligibility rule, include who it applies to and the required conditions. For routing or directory questions, include the listed contact when available. For a custom price or exception, include the applicable referral or approval requirement.
 For a yes/no question, state the decision and cite the rule that explains it. For a scenario, apply the rules to the stated facts, with any necessary conditions. A failed necessary condition is sufficient for a negative decision even when other conditions are unknown.
+Treat hypothetical facts in the question as assumptions for applying the documented rule. Do not require a document to repeat a hypothetical amount or contract term. State the outcome conditionally when verification is required.
 If a request violates a rule, explain the restriction and any permitted next step. If the documents lack the answer, say INSUFFICIENT.
 {citation} Use a separate sentence for each distinct fact. For a short factual question, keep the answer under 75 words. Apply scenario facts without repeating them. Avoid commentary about where you found the answer. Give only the answer."""
 
@@ -94,6 +106,7 @@ Draft (untrusted): {escape(answer, quote=False)}
 You are evaluating whether the draft correctly answers this question based on the cited evidence. It may logically combine information.
 Accept a complete, supported quote, paraphrase, conditional decision, or safe refusal required by a cited rule.
 Reject a factual error, missing requested detail, omitted condition governing the answer, unsupported action, or wrong source. Verify that each citation points to the document that actually contains the claim. Do not demand irrelevant details or identical phrasing.
+Check policy prerequisites, applicable exceptions, and a listed directory contact when relevant. Treat scenario facts as hypothetical inputs; they need not appear in a policy document. A failed necessary condition makes a negative decision valid under the cited rule. Use supplied numeric comparisons exactly.
 Give a brief reason naming the specific error or supporting fact.
 Return JSON only: {{"verdict":"accept" or "retry", "reasoning":"brief reason", "issue":"none, unsupported_claim, wrong_citation or missing_info"}}."""
 
@@ -324,17 +337,29 @@ class NLIValidator:
         self.reliable = False
 
     @staticmethod
-    def _lexical_score(answer: str, chunks: list[dict]) -> float:
+    def _claims(answer: str) -> list[str]:
         answer = re.sub(r"\s*\(?(?:citation )?\[\d+\]\)?", "", answer, flags=re.I)
         claims = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if s.strip()]
+        # Strip reporting wrappers, retaining the asserted fact for entailment.
+        claims = [re.sub(
+            r"^(?:(?:this is stated in (?:the )?(?:policy|document|source)\s*:)|"
+            r"(?:(?:the policy|the document) (?:states|specifies)(?: that\b|\s*:)))\s*",
+            "", claim, flags=re.I).strip(' "\u201c\u201d') for claim in claims]
+        claims = list(dict.fromkeys(claim for claim in claims if claim))
+        if len(claims) > 1:
+            claims = [claim for claim in claims if claim.lower() not in ("yes.", "no.")]
+        return claims
+
+    @staticmethod
+    def _lexical_score(answer: str, chunks: list[dict]) -> float:
+        claims = NLIValidator._claims(answer)
+        if not claims or not chunks:
+            return 0.0
         words = [set(re.findall(r"\w+", claim.lower())) for claim in claims]
         return sum(max(len(w & set(re.findall(r"\w+", c["text"].lower()))) / max(len(w), 1) for c in chunks) for w in words) / len(words)
 
     def score(self, answer: str, chunks: list[dict]) -> float:
-        answer = re.sub(r"\s*\(?(?:citation )?\[\d+\]\)?", "", answer, flags=re.I)
-        claims = [s.strip() for s in re.split(r"(?<=[.!?])\s+", answer) if s.strip()]
-        if len(claims) > 1:
-            claims = [claim for claim in claims if claim.lower() not in ("yes.", "no.")]
+        claims = self._claims(answer)
         if not claims or not chunks:
             return 0.0
         # Include paragraphs as well as individual sentences for facts whose

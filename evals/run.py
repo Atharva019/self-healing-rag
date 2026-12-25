@@ -64,8 +64,9 @@ def benchmark(cases, searches):
                            + (c['metadata']['section_id'] or str(c['metadata']['chunk_index'])) for c in chunks))
 
 
-def answers(cases, retriever, model, nli, think=False, ollama_url="http://127.0.0.1:11434"):
-    client = OllamaClient(ollama_url, model, model, think)
+def answers(cases, retriever, model, nli, think=False, ollama_url="http://127.0.0.1:11434",
+            timeout=180.0):
+    client = OllamaClient(ollama_url, model, model, think, timeout)
     for case in cases:
         times, verdict_times = {}, []
 
@@ -139,9 +140,12 @@ def main():
     parser.add_argument('--model', default='llama3.2:3b')
     parser.add_argument('--think', action='store_true', help='Enable model reasoning while streaming only its final answer.')
     parser.add_argument('--ollama-url', default=os.getenv('EVAL_OLLAMA_URL', 'http://127.0.0.1:11434'))
+    parser.add_argument('--timeout', type=float, default=180.0, help='Ollama request timeout in seconds.')
     parser.add_argument('--url', default=os.getenv('EVAL_QDRANT_URL'))
     parser.add_argument('--out', type=Path, default=Path('data/eval'))
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
     args.out.mkdir(exist_ok=True, parents=True)
     with (HERE / 'questions.csv').open(encoding='utf8') as f:
         cases = [c for c in csv.DictReader(f) if not args.ids or int(c['id']) in args.ids]
@@ -179,7 +183,8 @@ def main():
                 }
                 write(args.out / 'retrieval.csv', benchmark(cases, searches))
             if args.only in (None, 'answers'):
-                write(args.out / 'answers.csv', answers(cases, full, args.model, nli, args.think, args.ollama_url))
+                write(args.out / 'answers.csv', answers(cases, full, args.model, nli, args.think,
+                                                        args.ollama_url, args.timeout))
         finally:
             q.client.delete_collection(q.name)
             q.client.close()
